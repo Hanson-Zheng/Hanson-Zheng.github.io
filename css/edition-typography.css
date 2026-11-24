@@ -1,0 +1,38 @@
+:is(.collection-page, .life-page, .directory-page-heading) > .section-title,
+#contact .section-title,
+.project-page h1 {
+    font-weight: 650;
+    letter-spacing: -.02em;
+    line-height: 1.035;
+}
+
+:is(.collection-page, .life-page, .directory-page-heading) > .section-title {
+    font-size: clamp(2.2rem, 1.75rem + 2vw, 3.5rem);
+    padding-bottom: 0;
+}
+.section-title::after { content: none; }
+
+#contact .section-title {
+    letter-spacing: -.057em;
+    font-size: clamp(1.875rem, 1.45rem + 1.65vw, 2.5rem);
+    padding-bottom: 0;
+}
+
+.project-page h1 {
+    font-size: clamp(1.8rem, 1.4rem + 1.65vw, 2.75rem);
+    line-height: 1.055;
+    margin-block: .6em .45em;
+}
+
+@media (max-width: 768px) {
+    .project-page h1 { line-height: 1.11; }
+}
+
+:is(.collection-page, .life-page, .directory-page-heading) > .section-title:lang(zh),
+#contact .section-title:lang(zh),
+.project-page h1:lang(zh) {
+    letter-spacing: normal;
+    line-height: 1.21;
+}
+
+#contact .section-title:lang(zh) { letter-spacing: -.012em; }

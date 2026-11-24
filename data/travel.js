@@ -1721,5 +1721,26 @@ const travelData = [
                 "captionZh": "榆林，镇北台。"
             }
         ]
+    },
+    {
+        "id": "ha-long",
+        "place": "Ha Long",
+        "placeZh": "下龙",
+        "country": "Vietnam",
+        "countryZh": "越南",
+        "coordinates": [20.8439, 107.0909],
+        "title": "Ha Long Bay",
+        "titleZh": "下龙湾",
+        "description": "Boats weave between limestone islands that look remarkably like the hills along Guilin’s Li River. Some Chinese visitors call the bay “Guilin on the sea.”",
+        "descriptionZh": "青山一座接一座，山脚下却是海。看着游船从山间穿过，就明白下龙湾为什么叫“海上桂林”了。",
+        "photos": [
+            {
+                "src": "images/life/ha-long/boats-among-limestone-islands.jpg",
+                "alt": "View from above of boats at a pier and on the water between green limestone islands in Ha Long Bay.",
+                "altZh": "从高处俯看下龙湾，几艘游船停在码头边，远处还有船行在青山之间。",
+                "caption": "Ha Long Bay, Quang Ninh, Vietnam.",
+                "captionZh": "越南广宁省，下龙湾。"
+            }
+        ]
     }
 ];

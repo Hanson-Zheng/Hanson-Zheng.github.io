@@ -623,15 +623,22 @@ document.addEventListener('DOMContentLoaded', () => {
             heading.id = `reviewing-${group.key}`;
             column.setAttribute('aria-labelledby', heading.id);
             const list = document.createElement('ul');
-            group.entries.forEach(entry => {
+            group.entries.forEach((entry, index) => {
                 const item = document.createElement('li');
                 item.className = 'reviewing-venue';
-                const abbreviation = document.createElement('span');
+                const abbreviation = document.createElement('button');
+                abbreviation.type = 'button';
                 abbreviation.className = 'reviewing-abbreviation';
                 abbreviation.textContent = entry.abbreviation;
                 abbreviation.lang = 'en';
                 const name = document.createElement('span');
                 name.className = 'reviewing-name';
+                name.id = `reviewing-name-${group.key}-${index}`;
+                name.setAttribute('role', 'tooltip');
+                name.hidden = true;
+                abbreviation.setAttribute('aria-describedby', name.id);
+                abbreviation.setAttribute('aria-controls', name.id);
+                abbreviation.setAttribute('aria-expanded', 'false');
                 SiteI18n.content(name, entry, 'name');
                 item.append(abbreviation, name);
                 list.appendChild(item);
@@ -640,7 +647,66 @@ document.addEventListener('DOMContentLoaded', () => {
             grid.appendChild(column);
         });
         section.append(title, grid);
+        setupReviewBadges(section);
         pubListContainer.appendChild(section);
+    }
+
+    function setupReviewBadges(section) {
+        let openButton = null;
+        let pinned = false;
+
+        function closeName() {
+            if (!openButton) return;
+            openButton.nextElementSibling.hidden = true;
+            openButton.setAttribute('aria-expanded', 'false');
+            openButton = null;
+            pinned = false;
+        }
+
+        function showName(button) {
+            if (openButton !== button) closeName();
+            openButton = button;
+            const name = button.nextElementSibling;
+            name.hidden = false;
+            button.setAttribute('aria-expanded', 'true');
+
+            const badge = button.getBoundingClientRect();
+            const bounds = section.getBoundingClientRect();
+            const label = name.getBoundingClientRect();
+            const left = Math.max(bounds.left + 6, Math.min(
+                badge.left + (badge.width - label.width) / 2, bounds.right - label.width - 6
+            ));
+            name.style.left = (left - badge.left) + 'px';
+            name.toggleAttribute('data-above', badge.bottom + label.height + 8 > window.innerHeight);
+        }
+
+        section.querySelectorAll('.reviewing-venue').forEach(item => {
+            const button = item.querySelector('button');
+            item.addEventListener('pointerenter', event => {
+                if (event.pointerType === 'mouse') showName(button);
+            });
+            item.addEventListener('pointerleave', event => {
+                if (event.pointerType === 'mouse' && openButton === button && !pinned) closeName();
+            });
+            button.addEventListener('focus', () => showName(button));
+            button.addEventListener('blur', () => { if (openButton === button) closeName(); });
+            button.addEventListener('click', event => {
+                if (event.pointerType === 'mouse') return showName(button);
+                if (openButton === button && pinned) return closeName();
+                showName(button);
+                pinned = true;
+            });
+        });
+
+        document.addEventListener('pointerdown', event => {
+            if (openButton && !openButton.parentElement.contains(event.target)) closeName();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && openButton) closeName();
+        });
+        document.getElementById('publication-search')?.addEventListener('input', closeName);
+        window.addEventListener('resize', () => { if (openButton) showName(openButton); });
+        window.addEventListener('site:languagechange', closeName);
     }
 
     function setupPublicationSearch(pubs) {
@@ -1140,7 +1206,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const localFile = window.location.protocol === 'file:' && destination.protocol === 'file:';
             if (!['http:', 'https:', 'mailto:'].includes(destination.protocol) && !localFile) return;
             const link = document.createElement('a');
-            link.className = 'pub-link pub-link--doi';
+            link.className = 'pub-link';
+            if (typeof info.kind === 'string' && info.kind) link.dataset.kind = info.kind;
             const label = typeof info.label === 'string' && info.label.trim() ? info.label.trim() : 'Read more';
             if (typeof info.icon === 'string' && info.icon.trim()) {
                 const icon = document.createElement('i');

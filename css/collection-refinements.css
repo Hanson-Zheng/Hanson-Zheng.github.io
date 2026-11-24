@@ -1,0 +1,20 @@
+/* Search controls shared by the two V22 directories. */
+:is(.publications-page, .projects-directory-page) {
+    --collection-surface: #f5f5f7;
+}
+
+[data-theme="dark"] :is(.publications-page, .projects-directory-page) {
+    --collection-surface: #1b1c20;
+}
+
+.collection-page .collection-search label {
+    font-size: .81rem;
+    letter-spacing: .012em;
+    text-transform: none;
+}
+
+.collection-page .collection-search-input {
+    border-color: transparent;
+    border-radius: 13px;
+    background: var(--collection-surface);
+}

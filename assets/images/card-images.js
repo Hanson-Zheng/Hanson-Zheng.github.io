@@ -1169,6 +1169,23 @@ const cardImageAssets = {
       }
     ]
   },
+  "images/life/ha-long/boats-among-limestone-islands.jpg": {
+    "src": "assets/images/cards/boats-among-limestone-islands-1ff46c7f4a-960w.webp",
+    "sources": [
+      {
+        "src": "assets/images/cards/boats-among-limestone-islands-1ff46c7f4a-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "assets/images/cards/boats-among-limestone-islands-1ff46c7f4a-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "assets/images/cards/boats-among-limestone-islands-1ff46c7f4a-1440w.webp",
+        "width": 1440
+      }
+    ]
+  },
   "images/life/hangzhou/qiantang-river-at-night.jpg": {
     "src": "assets/images/cards/qiantang-river-at-night-4705374bc0-960w.webp",
     "sources": [

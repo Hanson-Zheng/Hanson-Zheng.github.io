@@ -1,0 +1,137 @@
+/* News and photo journal, local edition 22. */
+:root:not([data-theme="dark"]) .highlights-sections .year-divider span {
+    color: var(--primary-color);
+}
+
+.highlights-sections .year-divider span {
+    font-size: clamp(1.35rem, 1.9vw, 1.75rem);
+    font-weight: 630;
+    letter-spacing: -.032em;
+}
+
+.highlights-sections[data-view="cards"] {
+    --news-card-surface: #f5f5f7;
+    --news-card-inset: clamp(16px, 2.1vw, 28px);
+}
+
+[data-theme="dark"] .highlights-sections[data-view="cards"] {
+    --news-card-surface: var(--bg-alt);
+}
+
+.highlights-sections[data-view="cards"] .year-grid {
+    gap: clamp(18px, 2.4vw, 34px);
+}
+
+@media (min-width: 769px) {
+    .highlights-sections[data-view="cards"] .year-grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 345px), 1fr));
+    }
+}
+
+.highlights-sections[data-view="cards"] .year-grid .news-card {
+    border: 0;
+    border-radius: 22px;
+    background: var(--news-card-surface);
+    overflow: hidden;
+}
+
+.highlights-sections[data-view="cards"] .year-grid .news-content {
+    min-width: 0;
+    padding: 20px var(--news-card-inset) 23px;
+    border: 0;
+    background: transparent;
+}
+
+.highlights-sections[data-view="cards"] .news-meta .news-date {
+    color: color-mix(in srgb, var(--light-text) 84%, var(--text-color));
+}
+
+.highlights-sections[data-view="cards"] .news-title {
+    margin-bottom: .5em;
+    font-size: clamp(1.22rem, 1.65vw, 1.65rem);
+    font-weight: 640;
+    line-height: 1.25;
+    letter-spacing: -.033em;
+}
+
+.highlights-sections[data-view="cards"] .news-desc {
+    max-width: 68ch;
+}
+
+@media (min-width: 1040px) {
+    .highlights-sections[data-view="cards"] .highlight-entry:first-child:has(.news-image) {
+        grid-column: 1 / -1;
+    }
+
+    .highlights-sections[data-view="cards"] .highlight-entry:first-child .news-card:has(.news-image) {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        grid-template-rows: auto;
+    }
+
+    .highlights-sections[data-view="cards"] .highlight-entry:first-child .news-image {
+        min-height: 100%;
+    }
+
+    .highlights-sections[data-view="cards"] .highlight-entry:first-child .news-card:has(.news-image) .news-content {
+        justify-content: center;
+        padding: clamp(24px, 3vw, 44px);
+    }
+
+    .highlights-sections[data-view="cards"] .highlight-entry:first-child .news-card:has(.news-image) .news-title {
+        font-size: clamp(1.66rem, 2.45vw, 2.65rem);
+        line-height: var(--news-headline-leading, 1.14);
+    }
+}
+
+.life-page .travel-heading {
+    margin-bottom: 18px;
+}
+
+.life-page .travel-heading h3,
+.life-page .life-empty h3 {
+    font-size: clamp(1.15rem, 2.1vw, 1.85rem);
+    font-weight: 620;
+    line-height: 1.22;
+    letter-spacing: -.031em;
+}
+
+.life-page .travel-story:not(:where(.is-aviation)) .travel-story-heading h4 {
+    font-size: clamp(1.4rem, 2vw, 1.92rem);
+    font-weight: 630;
+    line-height: 1.15;
+    letter-spacing: -.038em;
+}
+
+.life-page .travel-atlas {
+    border-radius: 18px;
+}
+
+.life-page .travel-mode-switch,
+.life-page .travel-mode-switch button {
+    border-radius: 999px;
+}
+
+.life-page .travel-country-name,
+.life-page .travel-photo-caption {
+    font-size: .79rem;
+}
+
+.life-page .travel-story-title {
+    font-size: 1.04rem;
+    line-height: 1.38;
+    font-weight: 620;
+}
+
+.life-page .travel-description {
+    max-width: 62ch;
+    font-size: .9rem;
+    line-height: 1.66;
+}
+
+.highlights-sections[data-view="cards"] .news-title:lang(zh),
+.life-page :is(.travel-heading h3, .life-empty h3, .travel-story-heading h4):lang(zh) {
+    --news-headline-leading: 1.4;
+    letter-spacing: 0;
+    line-height: 1.4;
+}
