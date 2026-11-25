@@ -1174,6 +1174,7 @@ document.addEventListener('DOMContentLoaded', () => {
             image.decoding = 'async';
             if (['contain', 'cover'].includes(item.imageFit)) image.style.objectFit = item.imageFit;
             if (typeof item.imagePosition === 'string') image.style.objectPosition = item.imagePosition;
+            if (Number.isFinite(item.imageContrast) && item.imageContrast > 0) image.style.filter = `contrast(${item.imageContrast})`;
             wrapper.append(image);
             card.append(wrapper);
         }

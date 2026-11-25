@@ -7,13 +7,15 @@
 const highlightsData = [
     {
         "date": "2026-11-10",
-        "title": "Celebrating a Successful Tape-Out",
-        "titleZh": "庆祝流片成功",
+        "title": "Chip Tapeout",
+        "titleZh": "芯片流片",
         "image": "images/highlight/2026-11-10-chip-tapeout.jpg",
-        "imageAlt": "Microscope image of the fabricated chip, showing circuit structures and NTU markings",
-        "imageAltZh": "显微镜下的芯片，可见电路结构和南洋理工大学标记",
-        "description": "Celebrating a successful chip tape-out. Grateful for the team's hard work and support along the way.",
-        "descriptionZh": "流片成功，值得记录的一刻。感谢团队的共同努力与支持。"
+        "imageFit": "contain",
+        "imageContrast": 1.08,
+        "imageAlt": "Microscope view of six columns of circuitry with the YUMIN004 NTU.SG inscription at lower left",
+        "imageAltZh": "显微镜下六列电路结构，左下方可见 YUMIN004 NTU.SG 字样",
+        "description": "Grateful to everyone who contributed to this chip tapeout.",
+        "descriptionZh": "谢谢大家为这次流片付出的努力。"
     },
     {
         "date": "2026-10-01",

@@ -779,18 +779,18 @@ const cardImageAssets = {
     ]
   },
   "images/highlight/2026-11-10-chip-tapeout.jpg": {
-    "src": "assets/images/cards/2026-11-10-chip-tapeout-7039d56c8e-960w.webp",
+    "src": "assets/images/cards/2026-11-10-chip-tapeout-b80b2b7792-960w.webp",
     "sources": [
       {
-        "src": "assets/images/cards/2026-11-10-chip-tapeout-7039d56c8e-480w.webp",
+        "src": "assets/images/cards/2026-11-10-chip-tapeout-b80b2b7792-480w.webp",
         "width": 480
       },
       {
-        "src": "assets/images/cards/2026-11-10-chip-tapeout-7039d56c8e-960w.webp",
+        "src": "assets/images/cards/2026-11-10-chip-tapeout-b80b2b7792-960w.webp",
         "width": 960
       },
       {
-        "src": "assets/images/cards/2026-11-10-chip-tapeout-7039d56c8e-1440w.webp",
+        "src": "assets/images/cards/2026-11-10-chip-tapeout-b80b2b7792-1440w.webp",
         "width": 1440
       }
     ]
