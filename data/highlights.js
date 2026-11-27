@@ -40,12 +40,12 @@ const highlightsData = [
             { "kind": "project", "label": "Project", "labelZh": "项目详情", "url": "project/microdevice-injection/index.html" }
         ],
         "description": "I was excited to attend ICRA 2026 in Vienna and see the IEEE President in person for the first time. A snapshot from the opening ceremony.",
-        "descriptionZh": "在维也纳参加 ICRA 2026，第一次在现场见到 IEEE 主席，很是激动。留一张开幕式的照片作纪念。"
+        "descriptionZh": "维也纳，ICRA 2026 开幕式。头一回见到 IEEE 主席本人，还挺激动的。"
     },
     {
         "date": "2026-05-07",
-        "title": "Poster Presentation at ICASSP 2026",
-        "titleZh": "在 ICASSP 2026 展示海报",
+        "title": "ICASSP 2026 in Barcelona",
+        "titleZh": "ICASSP 2026 · 巴塞罗那",
         "image": "images/highlight/2026-05-07-icassp-barcelona-poster.jpg",
         "imageAlt": "Research poster on display at ICASSP 2026 at the CCIB in Barcelona",
         "imageAltZh": "在巴塞罗那 CCIB 会议中心举办的 ICASSP 2026 上展示的研究海报",
