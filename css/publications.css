@@ -34,6 +34,7 @@
 .pub-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
 .pub-abstract[hidden] { display: none; }
+.pub-venue:lang(zh) { font-style: normal; }
 @media (min-width: 1600px) {
     .pub-title { display: flex; align-items: baseline; gap: 16px; }
     .pub-title-text { flex: 1; min-width: 0; }

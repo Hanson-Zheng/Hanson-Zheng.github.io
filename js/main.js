@@ -497,6 +497,18 @@ document.addEventListener('DOMContentLoaded', () => {
         return Math.floor(getPublicationSortDate(pub) / 10000);
     }
 
+    function getPublicationVenue(pub) {
+        const year = pub.year || '';
+        const venue = [pub.venue, year].filter(Boolean).join(', ');
+        if (!pub.venueZh?.trim()) return { venue };
+
+        const conference = /^(inproceedings|conference)$/i.test(pub.type);
+        const abbreviation = (pub.venueAbbr || pub.venueShort || '').replaceAll(' ', '\u00a0');
+        const tag = [abbreviation, conference && year].filter(Boolean).join('\u00a0');
+        const name = pub.venueZh + (tag ? `（${tag}）` : '');
+        return { venue, venueZh: !conference && year ? `${name}，${year} 年` : name };
+    }
+
     function renderPublications(pubs) {
         pubListContainer.innerHTML = '';
         
@@ -546,10 +558,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 pubItem.innerHTML = `
-                    <div class="pub-title"><span class="pub-title-text">${pub.title}</span> <span class="tag-badge">${pub.type}</span></div>
-                    <div class="pub-authors"></div>
-                    <div class="pub-venue">${pub.venue}, ${pub.year}</div>
-                    <div class="pub-abstract" id="abstract-${pub.id}" hidden>${pub.abstract}</div>
+                    <div class="pub-title"><span class="pub-title-text"></span> <span class="tag-badge">${pub.type}</span></div>
+                    <div class="pub-authors" lang="en"></div>
+                    <div class="pub-venue"></div>
+                    <div class="pub-abstract" id="abstract-${pub.id}" hidden></div>
                     <div class="pub-links">
                         <div class="pub-links-left">
                             ${linksHtml}
@@ -559,6 +571,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         ${hasCitation ? `<span class="pub-citations"><i class="fas fa-quote-right"></i> <span data-i18n="publications.cited" data-i18n-params='{"count":${citationCount}}'>Cited by ${citationCount}</span></span>` : ''}
                     </div>
                 `;
+                SiteI18n.content(pubItem.querySelector('.pub-title-text'), pub, 'title');
+                SiteI18n.content(pubItem.querySelector('.pub-venue'), getPublicationVenue(pub), 'venue');
+                SiteI18n.content(pubItem.querySelector('.pub-abstract'), pub, 'abstract');
                 renderSiteAuthors(pubItem.querySelector('.pub-authors'), pub,
                     ["Hanson Zheng", "Zheng Yumin", "Yumin Zheng"], { showNotes: false });
                 const abstractButton = pubItem.querySelector('.toggle-abstract');
@@ -567,7 +582,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     abstract.hidden = !abstract.hidden;
                     abstractButton.setAttribute('aria-expanded', String(!abstract.hidden));
                     const excerpt = pubItem.querySelector('.pub-search-excerpt');
-                    if (excerpt) excerpt.hidden = !abstract.hidden || excerpt.dataset.match !== 'true';
+                    if (excerpt?.dataset.match === 'abstract') excerpt.hidden = !abstract.hidden;
                 });
                 yearGroup.appendChild(pubItem);
             });
@@ -734,15 +749,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const text = document.createElement('span');
             excerpt.append(label, text);
             abstract.before(excerpt);
-            const metadata = [pub.title, ...pub.authors, pub.venue].join(' ').toLowerCase();
-            const abstractText = abstract.textContent;
-            return { pub, item, abstract, abstractText, excerpt, excerptText: text,
-                metadata, searchText: `${metadata} ${abstractText.toLowerCase()}` };
+            const venue = getPublicationVenue(pub);
+            const versions = {
+                en: { title: pub.title, venue: venue.venue, abstract: pub.abstract },
+                'zh-CN': { title: pub.titleZh, venue: venue.venueZh, abstract: pub.abstractZh }
+            };
+            const searchText = [...pub.authors, ...Object.values(versions).flatMap(Object.values)]
+                .filter(Boolean).join(' ').toLowerCase();
+            return { pub, item, abstract, excerpt, excerptLabel: label, excerptText: text, versions, searchText };
         });
         let timer;
         let composing = false;
 
-        function applySearch() {
+        function applySearch(scrollToResults = true) {
             const terms = [...new Set(input.value.trim().toLowerCase().split(/\s+/u).filter(Boolean))];
             const searching = terms.length > 0;
             const matches = [];
@@ -752,26 +771,37 @@ document.addEventListener('DOMContentLoaded', () => {
                 const matched = terms.every(term => entry.searchText.includes(term));
                 entry.item.hidden = !matched;
                 entry.excerpt.hidden = true;
-                entry.excerpt.dataset.match = 'false';
+                delete entry.excerpt.dataset.match;
                 if (!matched) return;
                 matches.push(entry.pub);
                 if (!searching) return;
 
-                // Reveal why an abstract-only match appears without expanding the full abstract.
-                if (!terms.every(term => entry.metadata.includes(term))) {
-                    const lowerAbstract = entry.abstractText.toLowerCase();
-                    const firstMatch = Math.min(...terms.map(term => lowerAbstract.indexOf(term)).filter(index => index >= 0));
-                    let start = Math.max(0, firstMatch - 48);
-                    if (start > 0) start = entry.abstractText.lastIndexOf(' ', start) + 1;
-                    let end = Math.min(entry.abstractText.length, start + 220);
-                    if (end < entry.abstractText.length) {
-                        const wordEnd = entry.abstractText.lastIndexOf(' ', end);
-                        if (wordEnd > start) end = wordEnd;
+                const visibleMetadata = [...entry.item.querySelectorAll('.pub-title-text, .pub-authors, .pub-venue')]
+                    .map(node => node.textContent).join(' ').toLowerCase();
+                const missingTerms = terms.filter(term => !visibleMetadata.includes(term));
+                if (missingTerms.length) {
+                    // Show the text that actually matched, even when the reader searches in the other language.
+                    const otherLang = SiteI18n.language === 'en' ? 'zh-CN' : 'en';
+                    const other = entry.versions[otherLang];
+                    const sources = [
+                        { text: entry.abstract.textContent, lang: entry.abstract.lang, field: 'abstract' },
+                        { text: other.title, lang: otherLang, field: 'title' },
+                        { text: other.venue, lang: otherLang, field: 'venue' },
+                        { text: other.abstract, lang: otherLang, field: 'abstract' }
+                    ];
+                    for (const source of sources) {
+                        const excerpt = getPublicationExcerpt(source.text, missingTerms, source.lang);
+                        if (!excerpt) continue;
+                        const isAbstract = source.field === 'abstract';
+                        const currentAbstract = isAbstract && source.lang === entry.abstract.lang;
+                        entry.excerptLabel.hidden = !isAbstract;
+                        entry.excerptText.lang = source.lang;
+                        entry.excerptText.textContent = excerpt;
+                        entry.excerpt.dataset.match = currentAbstract ? 'abstract' : 'translation';
+                        entry.excerpt.hidden = currentAbstract && !entry.abstract.hidden;
+                        highlightPublicationMatches(entry.excerptText, terms);
+                        break;
                     }
-                    entry.excerptText.textContent = `${start ? '…' : ''}${entry.abstractText.slice(start, end).trim()}${end < entry.abstractText.length ? '…' : ''}`;
-                    entry.excerpt.dataset.match = 'true';
-                    entry.excerpt.hidden = !entry.abstract.hidden;
-                    highlightPublicationMatches(entry.excerptText, terms);
                 }
                 entry.item.querySelectorAll('.pub-title, .pub-authors, .pub-venue, .pub-abstract').forEach(element => highlightPublicationMatches(element, terms));
             });
@@ -789,7 +819,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // A sticky desktop search may be used far down the page. Bring results into view.
             // Mobile keeps the field in place while the on-screen keyboard is open.
-            if (matchMedia('(min-width: 769px)').matches && pubContent.getBoundingClientRect().top < 80) {
+            if (scrollToResults && matchMedia('(min-width: 769px)').matches && pubContent.getBoundingClientRect().top < 80) {
                 window.scrollTo({ top: Math.max(0, pubContent.getBoundingClientRect().top + window.scrollY - 100), behavior: 'instant' });
             }
         }
@@ -823,6 +853,28 @@ document.addEventListener('DOMContentLoaded', () => {
         emptyState.querySelector('button').addEventListener('click', clearSearch);
         form.hidden = false;
         if (input.value) applySearch();
+        window.addEventListener('site:languagechange', () => {
+            if (input.value) applySearch(false);
+        });
+    }
+
+    function getPublicationExcerpt(text, terms, lang) {
+        if (!text) return '';
+        const lower = text.toLowerCase();
+        const first = terms.map(term => ({ at: lower.indexOf(term), length: term.length }))
+            .filter(hit => hit.at >= 0).sort((a, b) => a.at - b.at)[0];
+        if (!first) return '';
+
+        const chinese = lang === 'zh-CN';
+        let start = Math.max(0, first.at - (chinese ? 18 : 48));
+        if (start && !chinese) start = text.lastIndexOf(' ', start) + 1;
+        const matchEnd = first.at + first.length;
+        let end = Math.min(text.length, Math.max(matchEnd, start + (chinese ? 85 : 220)));
+        if (!chinese && end < text.length) {
+            const space = text.lastIndexOf(' ', end);
+            if (space >= matchEnd) end = space;
+        }
+        return `${start ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`;
     }
 
     function highlightPublicationMatches(element, terms) {
