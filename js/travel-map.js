@@ -20,6 +20,9 @@
             }
         }
         const story = document.getElementById('travel-story');
+        const configuredMode = typeof configData === 'undefined' ? null : configData.travelMap?.cardMode;
+        const cardMode = ['full', 'compact'].includes(configuredMode) ? configuredMode : 'photo-first';
+        story.dataset.cardMode = cardMode;
         const message = document.getElementById('travel-map-message');
         const retry = document.getElementById('travel-map-retry');
         const worldButton = document.getElementById('travel-world');
@@ -337,6 +340,20 @@
             document.body.classList.add('travel-lightbox-open');
         }
 
+        function cardCaption(photo) {
+            if (cardMode !== 'compact') return photo || {};
+            // Each translation gets its own fallback order; the i18n binding handles language changes.
+            function choose(suffix) {
+                const description = selected['description' + suffix];
+                const title = selected['title' + suffix];
+                const caption = photo?.['caption' + suffix];
+                const alt = photo?.['alt' + suffix];
+                const candidates = photos.length > 1 ? [caption, alt, title, description] : [description, caption, title, alt];
+                return candidates.find(text => typeof text === 'string' && text.trim()) || '';
+            }
+            return { caption: choose(''), captionZh: choose('Zh') };
+        }
+
         function showPhoto(index, announce = true) {
             const request = ++photoRequest;
             activePhoto?.getAnimations().forEach(animation => animation.cancel());
@@ -365,7 +382,7 @@
                 image.classList.remove('is-pending');
                 image.classList.add('is-current');
                 frame.classList.toggle('is-portrait', image.naturalHeight > image.naturalWidth);
-                frame.style.setProperty('--photo-ratio', image.naturalWidth / image.naturalHeight);
+                story.style.setProperty('--photo-ratio', image.naturalWidth / image.naturalHeight);
                 loading.hidden = true;
                 frame.disabled = false;
                 frame.setAttribute('aria-busy', 'false');
@@ -384,20 +401,20 @@
                     });
                 } else if (previous && previous !== image) previous.remove();
             }, { once: true });
-            const width = Math.max(220, frame.clientWidth);
-            applySiteCardImage(image, photo.src, `(max-width: 900px) calc(100vw - 60px), ${Math.ceil(width)}px`);
+            applySiteCardImage(image, photo.src, '(max-width: 700px) calc(100vw - 60px), min(42vw, 472px)');
             image.addEventListener('error', () => requestAnimationFrame(() => {
                 if (request !== photoRequest || !image.isConnected || !image.complete || image.naturalWidth
                     || image.hasAttribute('srcset') || image.src !== photo.src) return;
                 frame.querySelectorAll('.travel-photo').forEach(node => node.remove());
                 activePhoto = null;
+                story.style.removeProperty('--photo-ratio');
                 error.hidden = false;
                 loading.hidden = true;
                 frame.setAttribute('aria-busy', 'false');
                 frame.disabled = true;
                 SiteI18n.text(error, 'life.photoSlow');
             }));
-            SiteI18n.content(caption, photo, 'caption', { hideEmpty: true });
+            SiteI18n.content(caption, cardCaption(photo), 'caption', { hideEmpty: true });
             story.querySelector('.travel-photo-count').textContent = `${photoIndex + 1} / ${photos.length}`;
             SiteI18n.attr(frame, 'aria-label', 'life.enlarge', { title: SiteI18n.value(photo, 'alt') });
             if (announce) SiteI18n.text(announcement, 'life.photoAnnouncement', { place: SiteI18n.value(selected, 'place'), number: photoIndex + 1, total: photos.length });
@@ -442,8 +459,20 @@
             previous.addEventListener('click', () => showPhoto(photoIndex - 1));
             next.addEventListener('click', () => showPhoto(photoIndex + 1));
             navigation.append(previous, element('span', 'travel-photo-count'), next);
-            figure.append(media, navigation, element('p', 'travel-photo-caption'));
+            heading.insertBefore(navigation, dismiss);
+            const footer = element('div', 'travel-photo-footer');
+            const notes = SiteI18n.element('button', 'travel-notes-toggle', 'life.photoDetails');
+            notes.type = 'button';
+            notes.setAttribute('aria-controls', 'travel-place-notes');
             const copy = element('div', 'travel-copy');
+            copy.id = 'travel-place-notes';
+            notes.addEventListener('click', () => {
+                copy.hidden = !copy.hidden;
+                notes.setAttribute('aria-expanded', String(!copy.hidden));
+                fitStory();
+            });
+            footer.append(element('p', 'travel-photo-caption'), notes);
+            figure.append(media, footer);
             copy.append(element('h5', 'travel-story-title'), element('p', 'travel-description'));
             story.replaceChildren(heading, figure, copy);
         }
@@ -462,7 +491,12 @@
             updateAirportHeading();
             SiteI18n.content(story.querySelector('.travel-story-title'), entry, 'title', { hideEmpty: true });
             SiteI18n.content(story.querySelector('.travel-description'), entry, 'description', { hideEmpty: true });
-            story.querySelector('.travel-copy').scrollTop = 0;
+            const notes = story.querySelector('.travel-notes-toggle');
+            const copy = story.querySelector('.travel-copy');
+            const hasNotes = Boolean(entry.title || entry.titleZh || entry.description || entry.descriptionZh);
+            notes.hidden = cardMode !== 'photo-first' || !photos.length || !hasNotes;
+            copy.hidden = !hasNotes || cardMode === 'compact' || (cardMode === 'photo-first' && photos.length > 0);
+            notes.setAttribute('aria-expanded', String(!copy.hidden));
             const time = story.querySelector('.travel-story-heading time');
             const date = new Date(`${entry.date}T12:00:00Z`);
             time.hidden = !(showDates && /^\d{4}-\d{2}-\d{2}$/.test(entry.date || '') && Number.isFinite(date.getTime()));
@@ -482,13 +516,13 @@
                 frame.disabled = true;
                 frame.setAttribute('aria-busy', 'false');
                 frame.classList.remove('is-portrait');
-                frame.style.removeProperty('--photo-ratio');
+                story.style.removeProperty('--photo-ratio');
                 const error = story.querySelector('.travel-photo-error');
                 SiteI18n.text(error, 'life.photosSoon');
                 error.hidden = false;
                 story.querySelector('.travel-photo-loading').hidden = true;
                 story.querySelector('.travel-photo-count').textContent = '0 / 0';
-                SiteI18n.content(story.querySelector('.travel-photo-caption'), { caption: '', captionZh: '' }, 'caption', { hideEmpty: true });
+                SiteI18n.content(story.querySelector('.travel-photo-caption'), cardCaption(null), 'caption', { hideEmpty: true });
             }
         }
 
@@ -1126,6 +1160,82 @@
         }
 
         let storyOpener = null;
+        const leader = atlas.querySelector('.travel-story-leader');
+        const leaderPath = leader.querySelector('path');
+        const leaderDot = leader.querySelector('circle');
+        const stackedStory = matchMedia('(max-width: 700px)');
+        let leaderFrame = 0;
+
+        function scheduleLeader() {
+            if (!story.hidden && !stackedStory.matches && !leaderFrame) leaderFrame = requestAnimationFrame(drawLeader);
+        }
+
+        function drawLeader() {
+            leaderFrame = 0;
+            if (!selected || story.hidden || stackedStory.matches || story.classList.contains('is-docked')) return;
+            const bounds = canvas.getBoundingClientRect();
+            const marker = nearestMarkerCopy(selected, map.getCenter().lng);
+            const pin = marker.getElement();
+            const point = map.latLngToContainerPoint(marker.getLatLng());
+            if (pin && (!markerLayer.getVisibleParent || markerLayer.getVisibleParent(marker) === marker)) {
+                // Read the drawn pin during animated zooms and cluster expansion.
+                const box = pin.getBoundingClientRect();
+                const anchor = marker.options.icon.options.iconAnchor;
+                point.x = box.left - bounds.left + anchor[0];
+                point.y = box.top - bounds.top + anchor[1];
+            }
+            if (canvas.querySelector('.leaflet-zoom-anim, .leaflet-cluster-anim')) scheduleLeader();
+            const {x, y} = point;
+            if (x < 0 || x > bounds.width || y < 0 || y > bounds.height) {
+                leader.style.visibility = 'hidden';
+                return;
+            }
+            let card = story.getBoundingClientRect();
+            if (x > card.left - bounds.left - 10 && x < card.right - bounds.left + 10) {
+                story.classList.toggle('is-on-left', x > bounds.width / 2);
+                card = story.getBoundingClientRect();
+            }
+            const endX = (story.classList.contains('is-on-left') ? card.right : card.left) - bounds.left;
+            const endY = Math.max(card.top + 32, Math.min(card.bottom - 32, bounds.top + y)) - bounds.top;
+            const bend = (endX - x) * .45;
+            leaderPath.setAttribute('d', `M ${x} ${y} C ${x + bend} ${y}, ${endX - bend} ${endY}, ${endX} ${endY}`);
+            leaderDot.setAttribute('cx', x);
+            leaderDot.setAttribute('cy', y);
+            leader.style.visibility = 'visible';
+        }
+
+        function fitStory() {
+            if (story.hidden) return;
+            if (stackedStory.matches) {
+                story.classList.remove('is-docked');
+                return;
+            }
+            const photo = story.querySelector('.travel-photo-button');
+            if (!photo) return;
+            const theme = getComputedStyle(atlas);
+            const reserved = parseFloat(theme.getPropertyValue('--travel-story-top-space'))
+                + parseFloat(theme.getPropertyValue('--travel-story-bottom-space'));
+            // The caption and copy keep their natural height. Only the photo can shrink.
+            const copyHeight = story.getBoundingClientRect().height - photo.getBoundingClientRect().height;
+            const room = Math.floor(canvas.clientHeight - reserved - copyHeight);
+            const docked = room < 150;
+            story.classList.toggle('is-docked', docked);
+            story.style.setProperty('--travel-fit-photo-height', Math.max(0, room) + 'px');
+            if (docked) leader.style.visibility = 'hidden';
+            else scheduleLeader();
+        }
+
+        const storySizeObserver = new ResizeObserver(fitStory);
+        storySizeObserver.observe(story);
+        storySizeObserver.observe(canvas);
+        stackedStory.addEventListener('change', fitStory);
+
+        function nearestMarkerCopy(entry, longitude) {
+            // The same pin can exist in several copies of the horizontally wrapping map.
+            return [...markers.get(entry)].reduce((nearest, copy) =>
+                Math.abs(copy.getLatLng().lng - longitude) < Math.abs(nearest.getLatLng().lng - longitude) ? copy : nearest);
+        }
+
         function clickCountry(name, longitude) {
             const key = countryKey(name);
             if (!visited.has(key) || (selected && countryKey(selected.country) === key)) {
@@ -1133,10 +1243,7 @@
                 return;
             }
             const entry = entries.find(place => countryKey(place.country) === key);
-            // The same pin can exist in several copies of the horizontally wrapping map.
-            const marker = [...markers.get(entry)].reduce((nearest, copy) =>
-                Math.abs(copy.getLatLng().lng - longitude) < Math.abs(nearest.getLatLng().lng - longitude) ? copy : nearest);
-            selectPlace(entry, marker);
+            selectPlace(entry, nearestMarkerCopy(entry, longitude));
         }
 
         function markSelection(entry) {
@@ -1154,6 +1261,7 @@
         function closeStory(restoreFocus = false) {
             if (story.hidden) return;
             story.hidden = true;
+            leader.style.visibility = 'hidden';
             focusAfterLayout = null;
             markSelection(null);
             if (restoreFocus) (storyOpener?.getElement() || worldButton).focus({ preventScroll: true });
@@ -1177,6 +1285,7 @@
             story.hidden = false;
             markSelection(entry);
             showStory(entry);
+            fitStory();
             const dismiss = story.querySelector('.travel-story-close');
             dismiss.focus({ preventScroll: true });
             if (matchMedia('(max-width: 700px)').matches) dismiss.scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -1311,6 +1420,7 @@
             provinceBorders = L.featureGroup();
             map.on('zoomend', updateProvinceBorders);
             map.on('move zoomend resize', scheduleMapResolution);
+            map.on('move zoomanim zoomend resize viewreset', scheduleLeader);
             map.on('movestart zoomstart', pauseMovingLabels);
             map.on('zoomanim', followMovingLabels);
             map.on('move resize', () => {
@@ -1325,6 +1435,20 @@
             map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
             map.attributionControl.addAttribution('<a href="https://www.naturalearthdata.com/">Natural Earth</a>');
             map.zoomControl.setPosition('topright');
+            const zoomBar = map.zoomControl.getContainer();
+            const legend = atlas.querySelector('.travel-map-note');
+            const controlSizes = new ResizeObserver(() => {
+                // Reserve both corners before choosing an image height or docking the card.
+                const bounds = canvas.getBoundingClientRect();
+                const top = Math.max(worldButton.getBoundingClientRect().bottom, zoomBar.getBoundingClientRect().bottom);
+                const bottom = legend.getBoundingClientRect().top;
+                atlas.style.setProperty('--travel-story-top-space', Math.ceil(top - bounds.top + 12) + 'px');
+                atlas.style.setProperty('--travel-story-bottom-space', Math.ceil(bounds.bottom - bottom + 12) + 'px');
+                fitStory();
+            });
+            for (const control of [worldButton, zoomBar, legend, canvas]) {
+                controlSizes.observe(control, { box: 'border-box' });
+            }
             const zoomLabels = () => {
                 const controls = canvas.querySelectorAll('.leaflet-control-zoom a');
                 controls.forEach((control, index) => {
@@ -1516,6 +1640,7 @@
                 expandedCluster = null;
             });
             markerLayer.on('animationend spiderfied unspiderfied', scheduleMapLabels);
+            markerLayer.on('animationend spiderfied unspiderfied', scheduleLeader);
             countries = L.featureGroup().addTo(map);
             ensureWorldCopies();
             map.on('moveend', () => {

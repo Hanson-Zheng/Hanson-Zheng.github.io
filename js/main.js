@@ -103,7 +103,6 @@ document.addEventListener('DOMContentLoaded', () => {
         '--site-container-width': `clamp(${containerMin}px, calc(100vw - ${sideMargin * 2}px), ${containerMax}px)`,
         '--content-padding': `${pixels(siteLayout.contentPadding, 20)}px`,
         '--mobile-content-padding': `${pixels(siteLayout.mobileContentPadding, 30)}px`,
-        '--home-vertical-container-max': `${pixels(homeLayout.verticalContainerMaxWidth, 1320, 1)}px`,
         '--home-projects-gap': `${pixels(homeLayout.columnGap, 48)}px`,
         '--home-rail-min-width': `${railMin}px`,
         '--home-rail-max-width': `${Math.max(railMin, pixels(homeLayout.railMaxWidth, 360, 1))}px`,

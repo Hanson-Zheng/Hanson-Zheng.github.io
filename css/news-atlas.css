@@ -24,7 +24,7 @@
 
 @media (min-width: 769px) {
     .highlights-sections[data-view="cards"] .year-grid {
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 345px), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
     }
 }
 
@@ -58,32 +58,6 @@
     max-width: 68ch;
 }
 
-@media (min-width: 1040px) {
-    .highlights-sections[data-view="cards"] .highlight-entry:first-child:has(.news-image) {
-        grid-column: 1 / -1;
-    }
-
-    .highlights-sections[data-view="cards"] .highlight-entry:first-child .news-card:has(.news-image) {
-        display: grid;
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-        grid-template-rows: auto;
-    }
-
-    .highlights-sections[data-view="cards"] .highlight-entry:first-child .news-image {
-        min-height: 100%;
-    }
-
-    .highlights-sections[data-view="cards"] .highlight-entry:first-child .news-card:has(.news-image) .news-content {
-        justify-content: center;
-        padding: clamp(24px, 3vw, 44px);
-    }
-
-    .highlights-sections[data-view="cards"] .highlight-entry:first-child .news-card:has(.news-image) .news-title {
-        font-size: clamp(1.66rem, 2.45vw, 2.65rem);
-        line-height: var(--news-headline-leading, 1.14);
-    }
-}
-
 .life-page .travel-heading {
     margin-bottom: 18px;
 }
@@ -101,10 +75,6 @@
     font-weight: 630;
     line-height: 1.15;
     letter-spacing: -.038em;
-}
-
-.life-page .travel-atlas {
-    border-radius: 18px;
 }
 
 .life-page .travel-mode-switch,

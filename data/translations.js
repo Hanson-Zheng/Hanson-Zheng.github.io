@@ -165,6 +165,7 @@ const siteTranslations = {
         play: {"en": "Play animation", "zh-CN": "播放动画"},
         reduced: {"en": "Animation disabled by reduced motion preference", "zh-CN": "系统已开启减少动态效果，动画已停用"},
         viewer: {"en": "Photograph viewer", "zh-CN": "照片查看器"},
+        photoDetails: {"en": "Details", "zh-CN": "详情"},
         closeStory: {"en": "Close place card", "zh-CN": "关闭地点卡片"},
         close: {"en": "Close photograph", "zh-CN": "关闭照片"},
         enlarge: {"en": "Enlarge photograph: {title}", "zh-CN": "放大照片：{title}"},

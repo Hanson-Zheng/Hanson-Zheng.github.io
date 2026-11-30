@@ -18,15 +18,13 @@ const configData = {
     "copyrightYear": 2026,
     "siteLayout": {
         "containerMinWidth": 900, // Fluid sizing starts from this preferred width.
-        "containerMaxWidth": 1500, // Maximum container width, including inner padding.
+        "containerMaxWidth": 1320, // Maximum container width, including inner padding.
         "fluidSideMargin": 80, // Preferred margin on each side while resizing.
         "contentPadding": 20, // Inner padding on each side of desktop content.
         "mobileContentPadding": 30 // Inner padding on each side on mobile.
     },
     "homeLayout": {
-        "verticalMinWidth": 1440, // Browser viewport width in CSS pixels.
-        "verticalMinAspectRatio": 1.6, // Viewport width / height; 0 ignores the ratio.
-        "verticalContainerMaxWidth": 1320, // Home, navbar and Contact width in vertical mode.
+        "horizontalCardLimit": 3, // Switch to the side rail when the next featured card starts to fit.
         "columnGap": 48, // Space between the introduction and vertical filmstrip.
         "railMinWidth": 320,
         "railMaxWidth": 360,
@@ -81,8 +79,9 @@ const configData = {
             "enabled": true,
             "minZoom": 4
         },
+        "cardMode": "photo-first", // 旅行和飞友共用：photo-first 照片优先，可展开详情；full 全部显示；compact 只显示一句配文。
         "photoLayout": { // 点击图钉后，桌面显示浮动卡片，手机在地图下方展开。
-            "height": 680, // 桌面基础高度的上限，CSS px；相册内容较长时可以继续增高。
+            "height": 680, // 桌面地图高度上限，CSS px；内容过长时卡片移到地图下方。
             "mobilePhotoHeight": 300, // 手机横图的高度上限，CSS px；相框按实际照片比例收紧。
             "mobilePortraitMaxHeight": 520, // 手机竖图的高度上限，同时受视口高度的 58% 限制。
             "transitionMs": 180, // 地图尺寸变化后，重新定位前的缓冲时间，毫秒。
@@ -118,12 +117,12 @@ const configData = {
                 "ocean": "#e4eff9",
                 "land": "#faf8f3",
                 "border": "#b7c5d0",
-                "visited": "#a9cabc",
-                "selected": "#629987",
-                "selectedBorder": "#2e6d5b",
+                "visited": "#bfdbce",
+                "selected": "#83b8a5",
+                "selectedBorder": "#346e63",
                 "provinceBorder": "#496e62",
                 "pin": "#285cc4",
-                "selectedPin": "#f3c178"
+                "selectedPin": "#493bb5"
             },
             "dark": {
                 "ocean": "#111d30",
@@ -134,7 +133,7 @@ const configData = {
                 "selectedBorder": "#f7caa6",
                 "provinceBorder": "#eed0bc",
                 "pin": "#96b8ff",
-                "selectedPin": "#f3c178"
+                "selectedPin": "#c3b5ff"
             }
         }
     },

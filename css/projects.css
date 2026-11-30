@@ -52,7 +52,7 @@
 .project-control:disabled, .project-control[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 .project-playback { font-size: 0.7rem; }
 .project-control:focus-visible, .project-page-dot:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 3px; }
-.project-film { position: relative; padding: 28px 18px 24px; overflow: hidden; border: 1px solid var(--film-border); border-radius: 16px; background: var(--film-bg); box-shadow: var(--film-shadow); }
+.project-film { --film-horizontal-inset: 18px; position: relative; padding: 28px var(--film-horizontal-inset) 24px; overflow: hidden; border: 1px solid var(--film-border); border-radius: 16px; background: var(--film-bg); box-shadow: var(--film-shadow); }
 .project-film::before, .project-film::after { content: ''; position: absolute; left: 16px; right: 16px; height: 5px; background: repeating-linear-gradient(90deg, var(--film-holes) 0 10px, transparent 10px 29px); opacity: 0.8; pointer-events: none; }
 .project-film::before { top: 10px; }
 .project-film::after { bottom: 9px; }
@@ -79,7 +79,6 @@
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* JS selects the layout from configData.homeLayout; the rail follows the left column. */
-.home-page.home-projects-vertical { --container-width: min(var(--site-container-width, 1600px), var(--home-vertical-container-max, 1320px)); }
 .home-page.home-projects-vertical .hero-text:has(.project-showcase:not([hidden])) {
     display: grid;
     max-width: none;
@@ -174,7 +173,7 @@
     .projects-eyebrow { font-size: 0.55rem; letter-spacing: 0.12em; }
     .project-controls { gap: 5px; }
     .project-control { width: 36px; height: 36px; }
-    .project-film { padding-left: 12px; padding-right: 12px; border-radius: 12px; }
+    .project-film { --film-horizontal-inset: 12px; border-radius: 12px; }
     .project-card-caption h3 { font-size: 1.05rem; }
     .project-section.has-images { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "media"; gap: 24px; }
     .project-section[data-image-position="top"] { grid-template-areas: "media" "copy"; }

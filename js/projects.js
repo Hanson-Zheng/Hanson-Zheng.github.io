@@ -15,19 +15,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     const next = controls.querySelector('[data-project-next]');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const layout = typeof configData === 'undefined' ? {} : configData.homeLayout ?? {};
-    const minWidth = Number.isFinite(layout.verticalMinWidth) && layout.verticalMinWidth > 0 ? layout.verticalMinWidth : 1500;
-    const minAspectRatio = Number.isFinite(layout.verticalMinAspectRatio) && layout.verticalMinAspectRatio >= 0 ? layout.verticalMinAspectRatio : 1.4;
-    const ratioQuery = minAspectRatio > 0 ? ` and (min-aspect-ratio: ${Math.round(minAspectRatio * 1000)}/1000)` : '';
-    const wideLayout = window.matchMedia(`(min-width: ${minWidth}px)${ratioQuery}`);
+    const horizontalCardLimit = Number.isInteger(layout.horizontalCardLimit) && layout.horizontalCardLimit > 0
+        ? layout.horizontalCardLimit : 3;
+    const heroText = showcase.closest('.hero-text');
+    const heading = heroText.querySelector('#profile-name');
+    const film = showcase.querySelector('.project-film');
     const horizontalControls = controls.parentElement;
     const verticalControls = showcase.querySelector('.project-rail-toolbar');
-    let vertical = wideLayout.matches;
+    let vertical = false;
     const settings = typeof projectCarouselSettings === 'undefined' ? {} : projectCarouselSettings;
     const speed = Math.max(0, settings.autoScrollSpeed ?? 22);
     const preferredCardWidth = Number.isFinite(settings.cardWidth) && settings.cardWidth > 0 ? settings.cardWidth : 300;
     const interactionDelay = settings.pauseAfterInteraction ?? 4000;
     const pauses = new Set(['offscreen']);
-    const gap = 18;
     let userPaused = false;
     let cardSize = 0;
     let cardStep = 0;
@@ -230,8 +230,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function measure() {
         const progress = cardStep ? offset / cardStep : projects.length;
-        const changedAxis = vertical !== wideLayout.matches;
-        vertical = wideLayout.matches;
+        // Measure the full hero in both modes; the vertical rail itself is much narrower.
+        const filmStyle = getComputedStyle(film);
+        const viewportStyle = getComputedStyle(viewport);
+        const gap = parseFloat(getComputedStyle(track.firstElementChild).columnGap);
+        const horizontalWidth = heroText.clientWidth - 2 * parseFloat(filmStyle.getPropertyValue('--film-horizontal-inset'))
+            - parseFloat(filmStyle.borderLeftWidth) - parseFloat(filmStyle.borderRightWidth)
+            - parseFloat(viewportStyle.paddingLeft) - parseFloat(viewportStyle.paddingRight);
+        let nextVertical = projects.length > horizontalCardLimit && horizontalWidth > horizontalCardLimit * (preferredCardWidth + gap);
+        if (nextVertical) {
+            // Try the actual grid before paint. Max-content keeps the greeting's intentional line breaks.
+            document.body.classList.add('home-projects-vertical');
+            const columnWidth = heading.getBoundingClientRect().width;
+            heading.style.inlineSize = 'max-content';
+            nextVertical = heading.getBoundingClientRect().width <= columnWidth;
+            heading.style.removeProperty('inline-size');
+        }
+        const changedAxis = vertical !== nextVertical;
+        vertical = nextVertical;
         document.body.classList.toggle('home-projects-vertical', vertical);
         const controlsMount = vertical ? verticalControls : horizontalControls;
         if (controls.parentElement !== controlsMount) {
@@ -390,8 +406,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         updatePlayback();
     });
     new IntersectionObserver(entries => setPause('offscreen', !entries[0].isIntersecting)).observe(showcase);
-    new ResizeObserver(measure).observe(viewport);
-    wideLayout.addEventListener('change', measure);
+    const layoutObserver = new ResizeObserver(measure);
+    layoutObserver.observe(heroText);
+    layoutObserver.observe(viewport);
+    // A font swap can change the required title width without resizing the hero.
+    document.fonts.ready.then(measure);
+    document.fonts.addEventListener('loadingdone', measure);
     window.addEventListener('site:languagechange', () => {
         [...pagination.children].forEach((button, index) => SiteI18n.attr(button, 'aria-label', 'film.show', { title: SiteI18n.value(projects[index].card.title ? projects[index].card : projects[index], 'title') }));
         if (status.textContent && cardStep) {
