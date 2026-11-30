@@ -81,16 +81,13 @@ const configData = {
             "enabled": true,
             "minZoom": 4
         },
-        "photoLayout": { // 只横向调整分栏，照片切换不改变地图高度；手机仍上下排列。
-            "adaptive": true, // false: 恢复固定分栏。
-            "height": 680, // 电脑端地图/相册区域固定高度，CSS px。
-            "mobilePhotoHeight": 300, // 手机相册图片展示区高度，CSS px。
-            "mobilePortraitMaxHeight": 520, // 窄屏竖图可向下增高至此上限，同时不超过视口高度的 75%。
-            "transitionMs": 180, // 仅横向分栏的过渡时间；0 为直接调整。
+        "photoLayout": { // 点击图钉后，桌面显示浮动卡片，手机在地图下方展开。
+            "height": 680, // 桌面基础高度的上限，CSS px；相册内容较长时可以继续增高。
+            "mobilePhotoHeight": 300, // 手机横图的高度上限，CSS px；相框按实际照片比例收紧。
+            "mobilePortraitMaxHeight": 520, // 手机竖图的高度上限，同时受视口高度的 58% 限制。
+            "transitionMs": 180, // 地图尺寸变化后，重新定位前的缓冲时间，毫秒。
             "imageFadeMs": 140, // 图片加载完成后的轻微交替；0 为直接替换。
-            "targetHeight": 420, // 计算相册理想宽度时的图片高度上限，CSS px。
-            "minStoryWidth": 300, // 相册及介绍栏的理想最小宽度，CSS px。
-            "maxStoryShare": 0.46 // 横图最多占整个地图/相册区域的比例。
+            "targetHeight": 420 // 桌面照片的高度上限，卡片样式会进一步限制实际显示高度。
         },
         "labels": { // Zoom levels: larger numbers reveal labels later.
             "motionSettleMs": 40, // 地图停稳后重新避让文字的等待时间，毫秒；移动时文字持续跟随。

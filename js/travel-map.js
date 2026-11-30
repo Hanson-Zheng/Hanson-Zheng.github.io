@@ -58,19 +58,17 @@
         const provinceMinZoom = Number.isFinite(provinceConfig?.minZoom)
             ? Math.max(0, Math.min(7, provinceConfig.minZoom)) : 4;
         const photoLayout = typeof configData !== 'undefined' ? configData.travelMap?.photoLayout : null;
-        const adaptivePhotoLayout = photoLayout?.adaptive !== false;
         const photoLayoutOption = (key, fallback, min, max) => Number.isFinite(photoLayout?.[key])
             ? Math.max(min, Math.min(max, photoLayout[key])) : fallback;
         const photoTargetHeight = photoLayoutOption('targetHeight', 420, 200, 600);
-        const minStoryWidth = photoLayoutOption('minStoryWidth', 300, 280, 600);
-        const maxStoryShare = photoLayoutOption('maxStoryShare', 0.46, 0.35, 0.6);
         const photoColumnDuration = photoLayoutOption('transitionMs', 180, 0, 400);
         const photoFadeDuration = photoLayoutOption('imageFadeMs', 140, 0, 300);
         const mobilePhotoHeight = photoLayoutOption('mobilePhotoHeight', 300, 220, 480);
         const mobilePortraitMaxHeight = photoLayoutOption('mobilePortraitMaxHeight', 520, 300, 800);
         atlas.style.setProperty('--travel-atlas-height', `${photoLayoutOption('height', 680, 560, 1000)}px`);
         atlas.style.setProperty('--travel-mobile-photo-height', `${mobilePhotoHeight}px`);
-        atlas.style.setProperty('--travel-column-duration', `${photoColumnDuration}ms`);
+        atlas.style.setProperty('--travel-card-image-limit', photoTargetHeight + 'px');
+        atlas.style.setProperty('--travel-portrait-max-height', mobilePortraitMaxHeight + 'px');
         const labelConfig = typeof configData !== 'undefined' ? configData.travelMap?.labels : null;
         const labelOption = (key, fallback, min, max) => Number.isFinite(labelConfig?.[key])
             ? Math.max(min, Math.min(max, labelConfig[key])) : fallback;
@@ -103,7 +101,6 @@
         } catch { /* A blocked preference store does not affect the map. */ }
         if (!aviationEnabled) currentMode = 'places';
         let entries = datasets[currentMode];
-        const selectionByMode = new Map();
         const aviationInitialView = typeof configData !== 'undefined' ? configData.travelMap?.aviationInitialView : null;
         const initialEntry = mode => mode === 'aviation'
             ? datasets.aviation.find(entry => entry.iata === String(aviationInitialView?.airport || 'SHA').toUpperCase()) || datasets.aviation[0]
@@ -170,8 +167,6 @@
         let labelFrame = 0;
         let photoIndex = 0;
         let photos = [];
-        let currentPhotoRatio = null;
-        let photoLayoutFrame = 0;
         let photoRequest = 0;
         let activePhoto = null;
         let expandedCluster = null;
@@ -316,49 +311,6 @@
             });
         }
 
-        function updatePhotoLayout() {
-            photoLayoutFrame = 0;
-            if (!atlas) return;
-            const padding = getComputedStyle(story);
-            const horizontalPadding = parseFloat(padding.paddingLeft) + parseFloat(padding.paddingRight);
-            if (matchMedia('(max-width: 900px)').matches) {
-                atlas.style.removeProperty('--travel-story-width');
-                const width = Math.max(1, story.clientWidth - horizontalPadding);
-                const limit = Math.max(mobilePhotoHeight, Math.min(mobilePortraitMaxHeight, innerHeight * 0.75));
-                const height = currentPhotoRatio && currentPhotoRatio < 1
-                    ? Math.max(mobilePhotoHeight, Math.min(width / currentPhotoRatio, limit)) : mobilePhotoHeight;
-                const value = `${Math.round(height)}px`;
-                if (atlas.style.getPropertyValue('--travel-mobile-stage-height') !== value) {
-                    atlas.style.setProperty('--travel-mobile-stage-height', value);
-                }
-                return;
-            }
-            atlas.style.removeProperty('--travel-mobile-stage-height');
-            if (!adaptivePhotoLayout || !currentPhotoRatio) {
-                atlas.style.removeProperty('--travel-story-width');
-                return;
-            }
-            // Derive the sidebar from the image, not from its current column width,
-            // so resizing the grid cannot feed back into another width calculation.
-            const photoHeight = Math.min(photoTargetHeight, story.querySelector('.travel-photo-button')?.clientHeight || photoTargetHeight);
-            const desiredWidth = currentPhotoRatio * photoHeight + horizontalPadding;
-            const storyWidth = Math.min(atlas.clientWidth * maxStoryShare, Math.max(minStoryWidth, desiredWidth));
-            atlas.style.setProperty('--travel-story-width', `${Math.round(storyWidth)}px`);
-            const image = activePhoto || story.querySelector('.travel-photo');
-            if (image?.hasAttribute('srcset')) {
-                image.sizes = `(max-width: 900px) calc(100vw - 60px), ${Math.ceil(storyWidth - horizontalPadding)}px`;
-            }
-        }
-
-        function schedulePhotoLayout() {
-            if (!photoLayoutFrame) photoLayoutFrame = requestAnimationFrame(updatePhotoLayout);
-        }
-
-        if (atlas && adaptivePhotoLayout) {
-            new ResizeObserver(schedulePhotoLayout).observe(atlas);
-            window.addEventListener('resize', schedulePhotoLayout);
-        }
-
         // The full-size photograph is loaded only when the viewer is opened.
         const dialog = element('dialog', 'travel-lightbox');
         SiteI18n.attr(dialog, 'aria-label', 'life.viewer');
@@ -414,8 +366,7 @@
                 image.classList.remove('is-pending');
                 image.classList.add('is-current');
                 frame.classList.toggle('is-portrait', image.naturalHeight > image.naturalWidth);
-                currentPhotoRatio = image.naturalWidth / image.naturalHeight;
-                schedulePhotoLayout();
+                frame.style.setProperty('--photo-ratio', image.naturalWidth / image.naturalHeight);
                 loading.hidden = true;
                 frame.disabled = false;
                 frame.setAttribute('aria-busy', 'false');
@@ -468,7 +419,11 @@
             location.append(airportHeading);
             const time = element('time');
             time.hidden = true;
-            heading.append(location, time);
+            const dismiss = element('button', 'travel-story-close', '×');
+            dismiss.type = 'button';
+            SiteI18n.attr(dismiss, 'aria-label', 'life.closeStory');
+            dismiss.addEventListener('click', () => closeStory(true));
+            heading.append(location, time, dismiss);
             const figure = element('div', 'travel-figure');
             const media = element('div', 'travel-media');
             const frame = element('button', 'travel-photo-button');
@@ -518,19 +473,17 @@
             }
             story.querySelectorAll('.travel-photo-navigation button').forEach(button => { button.disabled = photos.length < 2; });
             story.querySelector('.travel-photo-navigation').hidden = photos.length < 2;
-            story.querySelector('.travel-figure').classList.toggle('is-single-photo', photos.length < 2);
-            story.classList.toggle('is-single-photo', photos.length < 2);
             if (photos.length) showPhoto(0, false);
             else {
                 photoRequest++;
-                currentPhotoRatio = null;
-                schedulePhotoLayout();
+
                 story.querySelectorAll('.travel-photo').forEach(node => node.remove());
                 activePhoto = null;
                 const frame = story.querySelector('.travel-photo-button');
                 frame.disabled = true;
                 frame.setAttribute('aria-busy', 'false');
                 frame.classList.remove('is-portrait');
+                frame.style.removeProperty('--photo-ratio');
                 const error = story.querySelector('.travel-photo-error');
                 SiteI18n.text(error, 'life.photosSoon');
                 error.hidden = false;
@@ -980,10 +933,6 @@
                         countryTooltipNodes.set(record.key, SiteI18n.content(element('span', ''), { name: label, nameZh }, 'name', { keepDetached: true }));
                     }
                     layer.bindTooltip(countryTooltipNodes.get(record.key), { sticky: true });
-                    layer.on('click', event => {
-                        const entry = entries.find(candidate => countryKey(candidate.country) === countryKey(feature.properties.name));
-                        if (entry) selectPlace(entry, true, event.latlng?.lng);
-                    });
                 }
             }).addTo(countries);
         }
@@ -1132,7 +1081,7 @@
                         const cityLabel = cityLabelNodes.get(marker);
                         if (currentMode !== 'aviation' && cityLabel && !cityLabel.hidden) marker.closeTooltip();
                     });
-                    marker.on('click', () => selectPlace(entry, true, marker.getLatLng().lng));
+                    marker.on('click', () => selectPlace(entry, marker));
                     marker.on('add', () => {
                         const pin = marker.getElement();
                         labelPin(marker, entry);
@@ -1141,7 +1090,7 @@
                         pin.onkeydown = event => {
                             if (event.key !== ' ') return;
                             event.preventDefault();
-                            selectPlace(entry, true, marker.getLatLng().lng);
+                            selectPlace(entry, marker);
                         };
                     });
                     if (!markers.has(entry)) markers.set(entry, new Set());
@@ -1175,12 +1124,9 @@
             scheduleMapLabels();
         }
 
-        function selectPlace(entry, pan = true, anchorLongitude = map?.getCenter().lng) {
-            if (!entry) return;
-            finishWheelZoom();
-            stopPlaceFlight();
+        let storyOpener = null;
+        function markSelection(entry) {
             selected = entry;
-            selectionByMode.set(currentMode, entry.id);
             forEachPin((marker, candidate) => {
                 const pin = marker.getElement();
                 pin?.classList.toggle('is-selected', candidate === entry);
@@ -1189,9 +1135,39 @@
             });
             updateCountries();
             markerLayer?.refreshClusters?.();
+        }
+
+        function closeStory(restoreFocus = false) {
+            if (story.hidden) return;
+            story.hidden = true;
+            focusAfterLayout = null;
+            markSelection(null);
+            if (restoreFocus) (storyOpener?.getElement() || worldButton).focus({ preventScroll: true });
+            storyOpener = null;
+        }
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !dialog.open && !story.hidden) {
+                event.preventDefault();
+                closeStory(true);
+            }
+        });
+
+        function selectPlace(entry, marker) {
+            finishWheelZoom();
+            stopPlaceFlight();
+            storyOpener = marker;
+            const anchorLongitude = marker.getLatLng().lng;
+            const pinX = map.latLngToContainerPoint(marker.getLatLng()).x;
+            story.classList.toggle('is-on-left', pinX > map.getSize().x / 2);
+            story.hidden = false;
+            markSelection(entry);
             showStory(entry);
+            const dismiss = story.querySelector('.travel-story-close');
+            dismiss.focus({ preventScroll: true });
+            if (matchMedia('(max-width: 700px)').matches) dismiss.scrollIntoView({ block: 'nearest', behavior: 'instant' });
             SiteI18n.text(announcement, 'life.placeAnnouncement', { place: SiteI18n.value(entry, 'place'), country: SiteI18n.value(entry, 'country'), count: photos.length });
-            if (pan && map) {
+            if (map) {
                 worldView = false;
                 const coordinates = displayCoordinates(entry.coordinates);
                 if (horizontalWrap && Number.isFinite(anchorLongitude)) {
@@ -1247,8 +1223,7 @@
             stopPlaceFlight();
             focusAfterLayout = null;
             clearTimeout(layoutFinishTimer);
-            const previous = selected;
-            const saved = selectionByMode.get(mode);
+            closeStory();
             currentMode = mode;
             entries = datasets[mode];
             selected = null;
@@ -1269,26 +1244,15 @@
                 worldOffsets.forEach(addPinsForWorld);
             }
             updateModeInterface();
-            const next = entries.find(entry => entry.id === saved)
-                || (mode === 'aviation' ? initialEntry(mode) : null)
-                || entries.find(entry => entry.place === previous?.place)
-                || entries[0];
-            if (next) selectPlace(next, false);
-            else {
-                photoRequest++;
-                photos = [];
-                selected = activePhoto = null;
-                story.replaceChildren(SiteI18n.element('p', 'travel-no-places', 'life.soon'));
-                updateCountries();
-            }
-            if (next && mode === 'aviation' && !saved) focusInitialAirport(next);
+            updateCountries();
+            if (mode === 'aviation' && entries.length) focusInitialAirport(initialEntry(mode));
+            else fitWorld();
             try { localStorage.setItem('siteLifeMapMode', currentMode); } catch { /* Optional preference. */ }
         }
         modeSwitch?.querySelectorAll('button').forEach(button => {
             button.addEventListener('click', () => switchMode(button.dataset.mapMode));
         });
         updateModeInterface();
-        if (entries.length) selectPlace(initialEntry(currentMode), false);
 
         function focusInitialAirport(entry) {
             if (!map) return;
@@ -1581,12 +1545,14 @@
             fitting = false;
             worldButton.hidden = false;
             worldButton.addEventListener('click', () => {
+                closeStory();
                 fitting = true;
                 fitWorld();
                 fitting = false;
             });
-            if (selected) selectPlace(selected, false);
-            if (selected && currentMode === 'aviation') focusInitialAirport(selected);
+            map.on('click', () => closeStory());
+            markerLayer.on('clusterclick', () => closeStory());
+            if (currentMode === 'aviation' && entries.length) focusInitialAirport(initialEntry(currentMode));
         }
 
         async function loadCountries() {
