@@ -85,8 +85,7 @@
             .filter(entry => entry && typeof entry.place === 'string' && entry.place.trim()
                 && typeof entry.country === 'string' && Array.isArray(entry.coordinates)
                 && entry.coordinates.length === 2 && entry.coordinates.every(Number.isFinite)
-                && Math.abs(entry.coordinates[0]) <= 85 && Math.abs(entry.coordinates[1]) <= 180)
-            .slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+                && Math.abs(entry.coordinates[0]) <= 85 && Math.abs(entry.coordinates[1]) <= 180);
         const datasets = {
             places: validEntries(typeof travelData === 'undefined' ? [] : travelData),
             aviation: validEntries(typeof aviationData === 'undefined' ? [] : aviationData)
@@ -902,6 +901,7 @@
         function addCountryWorld(offset) {
             if (!countryFeatures) return;
             L.geoJSON(countryFeatures, {
+                bubblingMouseEvents: false,
                 filter: feature => {
                     if (feature.properties.name === 'Antarctica') return false;
                     if (!detailRenderBounds) return true;
@@ -933,6 +933,7 @@
                         countryTooltipNodes.set(record.key, SiteI18n.content(element('span', ''), { name: label, nameZh }, 'name', { keepDetached: true }));
                     }
                     layer.bindTooltip(countryTooltipNodes.get(record.key), { sticky: true });
+                    layer.on('click', event => clickCountry(feature.properties.name, event.latlng.lng));
                 }
             }).addTo(countries);
         }
@@ -1125,6 +1126,19 @@
         }
 
         let storyOpener = null;
+        function clickCountry(name, longitude) {
+            const key = countryKey(name);
+            if (!visited.has(key) || (selected && countryKey(selected.country) === key)) {
+                closeStory();
+                return;
+            }
+            const entry = entries.find(place => countryKey(place.country) === key);
+            // The same pin can exist in several copies of the horizontally wrapping map.
+            const marker = [...markers.get(entry)].reduce((nearest, copy) =>
+                Math.abs(copy.getLatLng().lng - longitude) < Math.abs(nearest.getLatLng().lng - longitude) ? copy : nearest);
+            selectPlace(entry, marker);
+        }
+
         function markSelection(entry) {
             selected = entry;
             forEachPin((marker, candidate) => {
