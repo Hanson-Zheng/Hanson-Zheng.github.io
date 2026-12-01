@@ -17,6 +17,7 @@ const configData = {
     "email": "yumin004@e.ntu.edu.sg",
     "copyrightYear": 2026,
     "siteLayout": {
+        "showDesktopPageTitles": true, // true 显示桌面栏目大标题。手机菜单收起时始终显示；首页问候语和具体项目名称独立保留。
         "containerMinWidth": 900, // Fluid sizing starts from this preferred width.
         "containerMaxWidth": 1320, // Maximum container width, including inner padding.
         "fluidSideMargin": 80, // Preferred margin on each side while resizing.
@@ -95,6 +96,7 @@ const configData = {
             "cityMinZoom": 4,
             "cityFontSize": 15,
             "countryOpacity": 0.28,
+            "selectedCountryOpacity": 0.82, // 选中国家后的国名不透明度；文字颜色随选中区域底色自动调整。
             "countryMaxFontSize": 64
         },
         "aviationColors": { // 飞友模式独立配色；未列出的颜色沿用下面的 colors。

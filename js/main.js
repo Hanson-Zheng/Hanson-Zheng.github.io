@@ -93,6 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Shared geometry lives in config.js; CSS keeps fallbacks for missing data.
     const siteLayout = typeof configData === 'undefined' ? {} : configData.siteLayout ?? {};
+    document.documentElement.classList.toggle('hide-desktop-page-titles', siteLayout.showDesktopPageTitles === false);
     const homeLayout = typeof configData === 'undefined' ? {} : configData.homeLayout ?? {};
     const pixels = (value, fallback, minimum = 0) => Number.isFinite(value) && value >= minimum ? value : fallback;
     const containerMax = pixels(siteLayout.containerMaxWidth, 1600, 1);

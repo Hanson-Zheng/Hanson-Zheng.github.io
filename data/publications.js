@@ -1,4 +1,4 @@
-const publicationsUpdatedOn = "2026-Nov-24";
+const publicationsUpdatedOn = "2026-Dec-01";
 const publicationsData = [
   {
     "title": "An Autonomous and Hardware-Agnostic Vision-Servoed System for Microdevice Injection",
@@ -152,9 +152,9 @@ const publicationsData = [
     },
     "abstract": "The long-term recording of neural activity could be used to understand complex behaviours and disorders. However, the development of technology capable of such measurements faces a variety of technical challenges, including the relative motion between recording electrodes and tissue and the excessive displaced volume from implanted electronics. Here we report a subnanolitre-volume tetherless optoelectronic microsystem for neural recording. The system relies on light for photovoltaic power and data transfer, through a light-emitting diode, eliminating the need for wires or other tethers. It uses a single AlGaAs diode as both photovoltaic and light-emitting diode. Complementary metal–oxide–semiconductor circuits provide low-noise amplification, pulse-position-modulated encoding and electro-optical transduction. Two-dimensional materials processing techniques, vacuum annealing and atomic layer deposition, in conjunction with a standard complementary metal–oxide–semiconductor fabrication process, provide compact encapsulation against the corrosive conditions of biological media. We show that the subnanolitre neural implant is capable of chronic (365 days) in vivo recordings in awake mice.",
     "abstractZh": "长期记录神经活动有助于理解复杂行为及相关障碍。实现长期记录仍面临多项挑战，其中包括记录电极与组织之间的相对运动，以及植入电子器件占据的组织体积过大。我们研制了一种体积小于 1 nL 的无系留光电神经记录微系统。系统用同一只 AlGaAs 二极管接收光能并以发光方式传回数据，省去了导线和其他物理连接。互补金属氧化物半导体（CMOS）电路完成低噪声放大、脉冲位置调制编码和电光转换。我们将二维材料加工、真空退火和原子层沉积技术与标准 CMOS 工艺相结合，在微小体积内完成封装，使器件能够耐受生物介质的腐蚀。在清醒小鼠体内，这一亚纳升级植入器件实现了长达 365 天的神经记录。",
-    "citations": 13,
+    "citations": 15,
     "citationsByYear": {
-      "2026": 13
+      "2026": 15
     },
     "id": "4192802501484_NE2025"
   },

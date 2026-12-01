@@ -143,7 +143,7 @@ const siteTranslations = {
         brewingTitle: {"en": "More stories are still brewing.", "zh-CN": "故事未完，余香待续。"},
         brewingDescription: {"en": "Slow mornings, small adventures,\nand the little things worth keeping.", "zh-CN": "慢品晨光，偶赴远方，\n珍藏日常里的不期而遇。"},
         title: {"en": "Life & Interests", "zh-CN": "生活"},
-        tagline: {"en": "Beyond the lab, into the world.", "zh-CN": "山海为序，步履不停"},
+        tagline: {"en": "Beyond the lab, into the world", "zh-CN": "研于一室，行于世间"},
         mapMode: {"en": "Map view", "zh-CN": "地图视图"},
         placesMode: {"en": "Places", "zh-CN": "旅行"},
         aviationMode: {"en": "Aviation", "zh-CN": "飞友"},

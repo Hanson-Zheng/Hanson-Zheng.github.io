@@ -86,6 +86,7 @@
         canvas.style.setProperty('--travel-city-font-size', `${cityFontSize}px`);
         canvas.style.setProperty('--travel-city-line-height', `${cityLineHeight}px`);
         const countryOpacity = labelOption('countryOpacity', 0.28, 0, 1);
+        const selectedCountryOpacity = labelOption('selectedCountryOpacity', 0.82, 0, 1);
         const countryMaxFontSize = labelOption('countryMaxFontSize', 64, 18, 120);
         const validEntries = source => (Array.isArray(source) ? source : [])
             .filter(entry => entry && typeof entry.place === 'string' && entry.place.trim()
@@ -667,7 +668,7 @@
                     && segmentIntersectsRectangle(ring[index - 1], point, region))));
         }
 
-        function cityInkForSurfaces(colors, ocean) {
+        function labelInkForSurfaces(colors, ocean) {
             let darkContrast = Infinity, lightContrast = Infinity;
             for (const color of new Set(colors)) {
                 const key = `${ocean}|${color}`;
@@ -806,7 +807,7 @@
                     // every intersecting land surface and the ocean conservatively.
                     const backgrounds = containing ? [backgroundFor(containing)] : [surfaceColors.ocean,
                         ...nearby.filter(record => intersectsCountryRectangle(record, rectangle)).map(backgroundFor)];
-                    const ink = cityInkForSurfaces(backgrounds, surfaceColors.ocean);
+                    const ink = labelInkForSurfaces(backgrounds, surfaceColors.ocean);
                     if (ink.contrast < 4) continue;
                     const node = labelNode(cityLabelNodes, marker, cityLabelPane, 'travel-city-label');
                     node.classList.toggle('is-airport', isAirport);
@@ -848,7 +849,7 @@
                             selected: selected && countryKey(record.feature.properties.name) === countryKey(selected.country) };
                     }).sort((a, b) => Number(b.selected) - Number(a.selected) || b.area - a.area);
                 const placed = obstacles.slice();
-                for (const { record, box } of candidates) {
+                for (const { record, box, selected: isSelected } of candidates) {
                     const width = box.right - box.left, height = box.bottom - box.top;
                     if (width < 86 || height < 46) continue;
                     const metadata = countryLabelData[record.feature.properties.name];
@@ -892,7 +893,8 @@
                             node.classList.toggle('is-visited', visited.has(countryKey(record.feature.properties.name)));
                             node.style.fontSize = `${fontSize}px`;
                             node.style.fontWeight = countryWeight(fontSize);
-                            node.style.opacity = countryOpacity;
+                            node.style.color = isSelected ? labelInkForSurfaces([surfaceColors.selected], surfaceColors.ocean).color : '';
+                            node.style.opacity = isSelected ? selectedCountryOpacity : countryOpacity;
                             node.style.removeProperty('--travel-label-motion-scale');
                             L.DomUtil.setPosition(node, map.containerPointToLayerPoint(point));
                             labelAnchors.set(node, { coordinates: map.containerPointToLatLng(point),
@@ -1159,8 +1161,8 @@
         }
 
         function ensureWorldCopies() {
-            // Reuse a bounded pool of copies; resizing never duplicates an existing world.
-            const radius = horizontalWrap ? Math.max(2, Math.ceil(map.getSize().x / 512)) : 0;
+            // Keep neighbouring copies ready for seamless drags across the date line.
+            const radius = horizontalWrap ? 2 : 0;
             for (let world = -radius; world <= radius; world += 1) {
                 const offset = world * 360;
                 if (worldOffsets.has(offset)) continue;
@@ -1435,10 +1437,35 @@
             map.fitBounds(worldBounds, { padding: [14, 14], animate: false });
         }
 
+        function minimumWorldZoom() {
+            // Two projected world widths must cover the map, regardless of screen DPI.
+            return horizontalWrap && canvas.clientWidth > 0
+                ? Math.max(0, L.CRS.EPSG3857.zoom(canvas.clientWidth / 2)) : 0;
+        }
+
+        function updateMinimumZoom() {
+            const minimum = minimumWorldZoom();
+            const previous = map.getMinZoom();
+            if (minimum === previous) return;
+            // MarkerCluster builds its grid from the integer minimum at attachment.
+            const rebuild = markerLayer?.addLayers && Math.floor(previous) !== Math.floor(minimum);
+            if (rebuild) {
+                markerLayer.remove();
+                markerLayer.clearLayers();
+                expandedCluster = null;
+            }
+            map.setMinZoom(minimum);
+            if (rebuild) {
+                markerLayer.addTo(map);
+                markerLayer.addLayers([...markers.values()].flatMap(copies => [...copies]));
+            }
+        }
+
         function createMap() {
             if (!window.L) throw new Error('Map library unavailable');
             map = L.map(canvas, {
-                minZoom: 0, maxZoom: 7, zoomSnap: 0, zoomDelta: 0.5,
+                minZoom: minimumWorldZoom(), maxZoom: 7, zoomSnap: 0, zoomDelta: 0.5,
+                bounceAtZoomLimits: !horizontalWrap,
                 renderer: L.svg({ padding: 0.5 }),
                 scrollWheelZoom: false, zoomAnimation: !reducedMotion.matches,
                 fadeAnimation: !reducedMotion.matches, markerZoomAnimation: !reducedMotion.matches,
@@ -1707,6 +1734,7 @@
                 if (placeFlight) map.off('moveend', completePlaceFlight);
                 fitting = true;
                 map.invalidateSize({ pan: true, animate: false, debounceMoveend: false });
+                updateMinimumZoom();
                 updateMarkerSizes();
                 ensureWorldCopies();
                 clearTimeout(layoutFinishTimer);
