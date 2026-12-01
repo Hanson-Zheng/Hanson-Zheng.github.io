@@ -64,12 +64,13 @@ const configData = {
             "respectReducedMotion": false // true：遵循系统减少动态效果；false：保留短暂的位置过渡。
         },
         "markers": { // 图钉与数字聚合圆点，单位 CSS px；不随屏幕 DPI 放大。
+            "style": "selected-pin", // selected-pin：平时只显示小圆点，选中后显示图钉或飞机；pins：所有地点都显示原有图标。两种样式均保留数字聚合。
             "responsive": true, // false：始终使用 pinWidth / clusterSize。
             "compactBelow": 600, // 地图区域窄于此宽度时使用 compact 尺寸。
             "pinWidth": 24, // 图钉宽度，高度保持原比例；原先是 28。
             "compactPinWidth": 20,
-            "clusterSize": 32, // 数字圆点直径；原先是 36。
-            "compactClusterSize": 28
+            "clusterSize": 48, // 最大聚合圆标直径。分级起点为 2、3、5、8、12、18、25、35、50、75 个地点。
+            "compactClusterSize": 42 // 窄屏沿用同样的十档，按此上限缩放。
         },
         "detail": { // 分级底图：全景用 50m，放大后按需加载 10m。
             "enabled": true, // false: 始终使用 50m。
@@ -79,7 +80,7 @@ const configData = {
             "enabled": true,
             "minZoom": 4
         },
-        "cardMode": "photo-first", // 旅行和飞友共用：photo-first 照片优先，可展开详情；full 全部显示；compact 只显示一句配文。
+        "cardMode": "photo-first", // 地图上的浮动卡片可选 photo-first（可展开详情）、full（全部显示）、compact（一句配文）。地图下方的卡片始终全部展开。
         "photoLayout": { // 点击图钉后，桌面显示浮动卡片，手机在地图下方展开。
             "height": 680, // 桌面地图高度上限，CSS px；内容过长时卡片移到地图下方。
             "mobilePhotoHeight": 300, // 手机横图的高度上限，CSS px；相框按实际照片比例收紧。

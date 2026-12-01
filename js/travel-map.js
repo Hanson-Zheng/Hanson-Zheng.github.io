@@ -22,7 +22,9 @@
         const story = document.getElementById('travel-story');
         const configuredMode = typeof configData === 'undefined' ? null : configData.travelMap?.cardMode;
         const cardMode = ['full', 'compact'].includes(configuredMode) ? configuredMode : 'photo-first';
+        const stackedStory = matchMedia('(max-width: 700px)');
         story.dataset.cardMode = cardMode;
+        let overlayNotesExpanded = false;
         const message = document.getElementById('travel-map-message');
         const retry = document.getElementById('travel-map-retry');
         const worldButton = document.getElementById('travel-world');
@@ -48,6 +50,7 @@
         const placeRespectsReducedMotion = placeTransition?.respectReducedMotion === true;
         const keepSelectedVisible = placeTransition?.focus !== 'center';
         const markerConfig = typeof configData !== 'undefined' ? configData.travelMap?.markers : null;
+        const usePlaceDots = markerConfig?.style === 'selected-pin';
         const markerOption = (key, fallback, min, max) => Number.isFinite(markerConfig?.[key])
             ? Math.max(min, Math.min(max, markerConfig[key])) : fallback;
         const markerResponsive = markerConfig?.responsive !== false;
@@ -146,6 +149,7 @@
         const provinceWorldOffsets = new Set();
         let markerLayer = null;
         let pinIcon = null;
+        let dotIcon = null;
         let countryFeatures = null;
         let baseCountryFeatures = null;
         let baseCountryLabels = {};
@@ -184,7 +188,12 @@
         let labelsMoving = false;
         let labelSettleTimer = 0;
         let markerSizeKey = '';
-        let clusterIconSize = 32;
+        // Each tier starts at the listed count. Diameters are relative to a 48px maximum.
+        const clusterTiers = [
+            [75, 48], [50, 45], [35, 41], [25, 38], [18, 35],
+            [12, 32], [8, 30], [5, 28], [3, 26], [2, 24]
+        ];
+        let maxClusterSize = 48;
         const labelAnchors = new Map();
 
         function followMovingLabels(view) {
@@ -341,7 +350,7 @@
         }
 
         function cardCaption(photo) {
-            if (cardMode !== 'compact') return photo || {};
+            if (story.dataset.cardMode !== 'compact') return photo || {};
             // Each translation gets its own fallback order; the i18n binding handles language changes.
             function choose(suffix) {
                 const description = selected['description' + suffix];
@@ -467,8 +476,8 @@
             const copy = element('div', 'travel-copy');
             copy.id = 'travel-place-notes';
             notes.addEventListener('click', () => {
-                copy.hidden = !copy.hidden;
-                notes.setAttribute('aria-expanded', String(!copy.hidden));
+                overlayNotesExpanded = !overlayNotesExpanded;
+                updateNotes(selected);
                 fitStory();
             });
             footer.append(element('p', 'travel-photo-caption'), notes);
@@ -477,8 +486,19 @@
             story.replaceChildren(heading, figure, copy);
         }
 
+        function updateNotes(entry) {
+            const mode = story.dataset.cardMode;
+            const notes = story.querySelector('.travel-notes-toggle');
+            const copy = story.querySelector('.travel-copy');
+            const hasNotes = Boolean(entry.title || entry.titleZh || entry.description || entry.descriptionZh);
+            notes.hidden = mode !== 'photo-first' || !photos.length || !hasNotes;
+            copy.hidden = !hasNotes || mode === 'compact' || (!notes.hidden && !overlayNotesExpanded);
+            notes.setAttribute('aria-expanded', String(!copy.hidden));
+        }
+
         function showStory(entry) {
             ensureStoryShell();
+            overlayNotesExpanded = false;
             photos = preparePhotos(entry);
             photoIndex = 0;
             SiteI18n.content(story.querySelector('.travel-country-name'), entry, 'country');
@@ -491,12 +511,7 @@
             updateAirportHeading();
             SiteI18n.content(story.querySelector('.travel-story-title'), entry, 'title', { hideEmpty: true });
             SiteI18n.content(story.querySelector('.travel-description'), entry, 'description', { hideEmpty: true });
-            const notes = story.querySelector('.travel-notes-toggle');
-            const copy = story.querySelector('.travel-copy');
-            const hasNotes = Boolean(entry.title || entry.titleZh || entry.description || entry.descriptionZh);
-            notes.hidden = cardMode !== 'photo-first' || !photos.length || !hasNotes;
-            copy.hidden = !hasNotes || cardMode === 'compact' || (cardMode === 'photo-first' && photos.length > 0);
-            notes.setAttribute('aria-expanded', String(!copy.hidden));
+            updateNotes(entry);
             const time = story.querySelector('.travel-story-heading time');
             const date = new Date(`${entry.date}T12:00:00Z`);
             time.hidden = !(showDates && /^\d{4}-\d{2}-\d{2}$/.test(entry.date || '') && Number.isFinite(date.getTime()));
@@ -758,7 +773,8 @@
                 // Measure the visible icon, including its selected scale. Each
                 // candidate stays 5px from it; never send a city name diagonally away.
                 const centreX = (pinRectangle.left + pinRectangle.right) / 2;
-                const centreY = pinRectangle.top + (pinRectangle.bottom - pinRectangle.top) * (isAirport ? 0.5 : 0.4);
+                const roundIcon = isAirport || pin.classList.contains('travel-dot');
+                const centreY = pinRectangle.top + (pinRectangle.bottom - pinRectangle.top) * (roundIcon ? 0.5 : 0.4);
                 const positions = [
                     { side: 'right', x: pinRectangle.right + 5, y: centreY - height / 2 },
                     { side: 'left', x: pinRectangle.left - 5 - width, y: centreY - height / 2 },
@@ -903,33 +919,43 @@
             const width = compact ? markerOption('compactPinWidth', 20, 16, 48) : markerOption('pinWidth', 24, 16, 48);
             const isAirport = currentMode === 'aviation';
             const height = isAirport ? width : width * 36 / 28;
-            const clusterSize = compact ? markerOption('compactClusterSize', 28, 24, 56) : markerOption('clusterSize', 32, 24, 56);
+            const clusterSize = compact ? markerOption('compactClusterSize', 42, 24, 56) : markerOption('clusterSize', 48, 24, 56);
             const key = `${currentMode}:${width}:${clusterSize}`;
             if (key === markerSizeKey) return;
             markerSizeKey = key;
-            clusterIconSize = clusterSize;
+            maxClusterSize = clusterSize;
             canvas.style.setProperty('--travel-pin-width', `${width}px`);
             canvas.style.setProperty('--travel-pin-height', `${height}px`);
-            canvas.style.setProperty('--travel-cluster-font-size', `${Math.max(11, Math.min(14, clusterSize * 0.4))}px`);
             pinIcon = L.divIcon({
                 className: `travel-pin${isAirport ? ' is-airport' : ''}`, iconSize: [width, height],
                 iconAnchor: [width / 2, isAirport ? height / 2 : height * 35 / 36], tooltipAnchor: [0, -height * 30 / 36],
                 html: isAirport ? '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13"/><path d="M13 5h2l1 7 7 4v2l-7-2v5l2 1v1l-4-1-4 1v-1l2-1v-5l-7 2v-2l7-4Z"/></svg>'
                     : '<svg viewBox="0 0 28 36" aria-hidden="true"><path d="M14 34S2 23 2 14a12 12 0 1 1 24 0c0 9-12 20-12 20Z"/><circle cx="14" cy="14" r="4"/></svg>'
             });
-            forEachPin((marker, entry) => {
-                marker.setIcon(pinIcon);
-                labelPin(marker, entry);
-                const pin = marker.getElement();
-                pin?.classList.toggle('is-selected', selected === entry);
-                pin?.setAttribute('aria-pressed', String(selected === entry));
-            });
+            const diameter = Math.round(width * 0.42);
+            dotIcon = L.divIcon({ className: 'travel-pin travel-dot', html: '', iconSize: [diameter, diameter],
+                iconAnchor: [diameter / 2, diameter / 2], tooltipAnchor: [0, -diameter / 2] });
+            forEachPin(updatePin);
             markerLayer?.refreshClusters?.();
             scheduleMapLabels();
         }
 
         function forEachPin(callback) {
             markers.forEach((copies, entry) => copies.forEach(marker => callback(marker, entry)));
+        }
+
+        function iconForPlace(entry) {
+            return usePlaceDots && entry !== selected ? dotIcon : pinIcon;
+        }
+
+        function updatePin(marker, entry) {
+            const icon = iconForPlace(entry);
+            if (marker.options.icon !== icon) marker.setIcon(icon);
+            const pin = marker.getElement();
+            if (!pin) return;
+            labelPin(marker, entry);
+            pin.classList.toggle('is-selected', selected === entry);
+            pin.setAttribute('aria-pressed', String(selected === entry));
         }
 
         function addCountryWorld(offset) {
@@ -1109,7 +1135,7 @@
             entries.forEach(entry => {
                     const coordinates = displayCoordinates(entry.coordinates);
                     coordinates[1] += offset;
-                    const marker = L.marker(coordinates, { icon: pinIcon, title: `${entry.place}, ${entry.country}`, keyboard: true, autoPanOnFocus: true, travelEntry: entry });
+                    const marker = L.marker(coordinates, { icon: iconForPlace(entry), title: `${entry.place}, ${entry.country}`, keyboard: true, autoPanOnFocus: true, travelEntry: entry });
                     marker.bindTooltip(pinTooltip(entry), { direction: 'top' });
                     marker.on('add remove move', scheduleMapLabels);
                     marker.on('tooltipopen', () => {
@@ -1119,9 +1145,7 @@
                     marker.on('click', () => selectPlace(entry, marker));
                     marker.on('add', () => {
                         const pin = marker.getElement();
-                        labelPin(marker, entry);
-                        pin.setAttribute('aria-pressed', String(selected === entry));
-                        pin.classList.toggle('is-selected', selected === entry);
+                        updatePin(marker, entry);
                         pin.onkeydown = event => {
                             if (event.key !== ' ') return;
                             event.preventDefault();
@@ -1163,7 +1187,6 @@
         const leader = atlas.querySelector('.travel-story-leader');
         const leaderPath = leader.querySelector('path');
         const leaderDot = leader.querySelector('circle');
-        const stackedStory = matchMedia('(max-width: 700px)');
         let leaderFrame = 0;
 
         function scheduleLeader() {
@@ -1196,7 +1219,7 @@
                 card = story.getBoundingClientRect();
             }
             const endX = (story.classList.contains('is-on-left') ? card.right : card.left) - bounds.left;
-            const endY = Math.max(card.top + 32, Math.min(card.bottom - 32, bounds.top + y)) - bounds.top;
+            const endY = card.top - bounds.top + card.height / 2;
             const bend = (endX - x) * .45;
             leaderPath.setAttribute('d', `M ${x} ${y} C ${x + bend} ${y}, ${endX - bend} ${endY}, ${endX} ${endY}`);
             leaderDot.setAttribute('cx', x);
@@ -1204,14 +1227,26 @@
             leader.style.visibility = 'visible';
         }
 
+        function applyCardMode(mode) {
+            if (story.dataset.cardMode === mode) return;
+            story.dataset.cardMode = mode;
+            updateNotes(selected);
+            SiteI18n.content(story.querySelector('.travel-photo-caption'), cardCaption(photos[photoIndex]), 'caption', { hideEmpty: true });
+        }
+
         function fitStory() {
             if (story.hidden) return;
             if (stackedStory.matches) {
-                story.classList.remove('is-docked');
+                story.classList.add('is-docked');
+                applyCardMode('full');
+                leader.style.visibility = 'hidden';
                 return;
             }
             const photo = story.querySelector('.travel-photo-button');
             if (!photo) return;
+            // Measure the floating presentation, including its own caption and disclosure state.
+            story.classList.remove('is-docked');
+            applyCardMode(cardMode);
             const theme = getComputedStyle(atlas);
             const reserved = parseFloat(theme.getPropertyValue('--travel-story-top-space'))
                 + parseFloat(theme.getPropertyValue('--travel-story-bottom-space'));
@@ -1221,7 +1256,10 @@
             const docked = room < 150;
             story.classList.toggle('is-docked', docked);
             story.style.setProperty('--travel-fit-photo-height', Math.max(0, room) + 'px');
-            if (docked) leader.style.visibility = 'hidden';
+            if (docked) {
+                applyCardMode('full');
+                leader.style.visibility = 'hidden';
+            }
             else scheduleLeader();
         }
 
@@ -1247,11 +1285,11 @@
         }
 
         function markSelection(entry) {
+            const previous = selected;
             selected = entry;
             forEachPin((marker, candidate) => {
-                const pin = marker.getElement();
-                pin?.classList.toggle('is-selected', candidate === entry);
-                pin?.setAttribute('aria-pressed', String(candidate === entry));
+                if (candidate !== previous && candidate !== selected) return;
+                updatePin(marker, candidate);
                 marker.setZIndexOffset(candidate === entry ? 1000 : 0);
             });
             updateCountries();
@@ -1288,7 +1326,7 @@
             fitStory();
             const dismiss = story.querySelector('.travel-story-close');
             dismiss.focus({ preventScroll: true });
-            if (matchMedia('(max-width: 700px)').matches) dismiss.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+            if (story.classList.contains('is-docked')) dismiss.scrollIntoView({ block: 'nearest', behavior: 'instant' });
             SiteI18n.text(announcement, 'life.placeAnnouncement', { place: SiteI18n.value(entry, 'place'), country: SiteI18n.value(entry, 'country'), count: photos.length });
             if (map) {
                 worldView = false;
@@ -1622,11 +1660,15 @@
                 spiderLegPolylineOptions: { color: 'var(--travel-pin)', weight: 1.2, opacity: 0.65 },
                 iconCreateFunction(cluster) {
                     const count = cluster.getChildCount();
+                    const [, tierSize] = clusterTiers.find(([minCount]) => count >= minCount) ?? clusterTiers[clusterTiers.length - 1];
+                    const diameter = Math.max(20, Math.round(maxClusterSize * tierSize / 48));
+                    const fontSize = Math.max(12, Math.min(18, Math.round(diameter * 0.42)));
                     cluster.options.title = SiteI18n.t(currentMode === 'aviation' ? 'life.nearbyAirports' : 'life.nearby', { count });
                     const current = selected && cluster.getAllChildMarkers().some(marker => marker.options.travelEntry === selected);
                     return L.divIcon({
                         className: `travel-cluster${current ? ' is-selected' : ''}${expandedCluster === cluster ? ' is-expanded' : ''}`,
-                        html: String(count), iconSize: [clusterIconSize, clusterIconSize], iconAnchor: [clusterIconSize / 2, clusterIconSize / 2]
+                        html: `<span style="font-size:${fontSize}px">${count}</span>`,
+                        iconSize: [diameter, diameter], iconAnchor: [diameter / 2, diameter / 2]
                     });
                 }
             }) : L.featureGroup();
