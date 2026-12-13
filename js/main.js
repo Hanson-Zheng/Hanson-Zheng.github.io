@@ -353,15 +353,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 const parts = SiteI18n.value(introSource, 'title').split('|').map(part => part.trim()).filter(Boolean);
                 titleEl.replaceChildren();
                 parts.forEach((part, index) => {
+                    const segment = document.createElement('span');
+                    segment.className = 'profile-title-part';
+                    segment.textContent = part;
                     if (index) {
                         const separator = document.createElement('span');
                         separator.className = 'profile-title-separator';
                         separator.textContent = chinese ? ' \u00B7 ' : ' | ';
-                        titleEl.append(separator);
+                        segment.prepend(separator);
                     }
-                    const segment = document.createElement('span');
-                    segment.className = 'profile-title-part';
-                    segment.textContent = part;
                     titleEl.append(segment);
                 });
             };

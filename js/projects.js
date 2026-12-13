@@ -20,8 +20,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const heroText = showcase.closest('.hero-text');
     const heading = heroText.querySelector('#profile-name');
     const film = showcase.querySelector('.project-film');
-    const horizontalControls = controls.parentElement;
-    const verticalControls = showcase.querySelector('.project-rail-toolbar');
     let vertical = false;
     const settings = typeof projectCarouselSettings === 'undefined' ? {} : projectCarouselSettings;
     const speed = Math.max(0, settings.autoScrollSpeed ?? 22);
@@ -249,12 +247,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const changedAxis = vertical !== nextVertical;
         vertical = nextVertical;
         document.body.classList.toggle('home-projects-vertical', vertical);
-        const controlsMount = vertical ? verticalControls : horizontalControls;
-        if (controls.parentElement !== controlsMount) {
-            const focused = controls.contains(document.activeElement) ? document.activeElement : null;
-            controlsMount.append(controls);
-            focused?.focus({ preventScroll: true });
-        }
         previous.textContent = vertical ? '\u2191' : '\u2190';
         next.textContent = vertical ? '\u2193' : '\u2192';
         showcase.dataset.orientation = vertical ? 'vertical' : 'horizontal';
