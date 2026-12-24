@@ -42,6 +42,8 @@ const configData = {
         "cardPublicationStyle": "badge" // "badge": venue/year DOI links only; "full": include paper titles. Cards only.
     },
     "travelMap": {
+        "globeCenterId": "ningbo", // 3D 初始及复位视角，使用 data/travel.js 中的地点 id，不改变平面取景。
+        "globeAlbumId": "beijing", // 桌面 3D 旅行相册首次打开的地点，与视角独立。
         "aviationEnabled": false, // false：关闭飞友地图、隐藏切换并使用旅行模式；true：开启。机场数据维护在 data/aviation.js。
         "defaultMode": "places", // "places" 或 "aviation"；优先恢复访客上次选择。
         "aviationInitialView": {
@@ -79,7 +81,9 @@ const configData = {
         },
         "provinceBorders": { // 中国省界：放大到指定级别才加载和显示。
             "enabled": true,
-            "minZoom": 4
+            "minZoom": 3.5,
+            "width": 1.2, // 选中中国时，2D、3D 共用的实线宽度（CSS 像素）和透明度。
+            "opacity": 0.85
         },
         "cardMode": "photo-first", // 地图上的浮动卡片可选 photo-first（可展开详情）、full（全部显示）、compact（一句配文）。地图下方的卡片始终全部展开。
         "photoLayout": { // 点击图钉后，桌面显示浮动卡片，手机在地图下方展开。
@@ -105,38 +109,42 @@ const configData = {
                 "visited": "#d9c9a6",
                 "selected": "#b99962",
                 "selectedBorder": "#816036",
-                "provinceBorder": "#937b55"
+                "provinceBorder": "#937b55",
+                "selectedProvinceBorder": "#695330"
             },
             "dark": {
-                "border": "#566174",
-                "visited": "#685b43",
-                "selected": "#aa8955",
-                "selectedBorder": "#e8c584",
-                "provinceBorder": "#c5ad82"
+                "border": "#303c4c",
+                "visited": "#60523d",
+                "selected": "#82643e",
+                "selectedBorder": "#b89560",
+                "provinceBorder": "#c5ad82",
+                "selectedProvinceBorder": "#d9bd8d"
             }
         },
         "colors": { // 旅行地图配色；同时作为飞友模式未单独指定颜色的默认值。
             "light": {
-                "ocean": "#e4eff9",
-                "land": "#faf8f3",
-                "border": "#b7c5d0",
-                "visited": "#bfdbce",
-                "selected": "#83b8a5",
-                "selectedBorder": "#346e63",
+                "ocean": "#dde8f1",
+                "land": "#f6f4ef",
+                "border": "#b1c0c9",
+                "visited": "#aecbbe",
+                "selected": "#7bae9d",
+                "selectedBorder": "#38695f",
                 "provinceBorder": "#496e62",
-                "pin": "#285cc4",
-                "selectedPin": "#493bb5"
+                "selectedProvinceBorder": "#1e4b42",
+                "pin": "#365a99",
+                "selectedPin": "#57488c"
             },
             "dark": {
-                "ocean": "#111d30",
-                "land": "#293b54",
-                "border": "#17263c",
-                "visited": "#a96c51",
-                "selected": "#e39b79",
-                "selectedBorder": "#f7caa6",
+                "ocean": "#0e1a2a",
+                "land": "#283b50",
+                "border": "#152537",
+                "visited": "#70534a",
+                "selected": "#975f48",
+                "selectedBorder": "#c28e72",
                 "provinceBorder": "#eed0bc",
-                "pin": "#96b8ff",
-                "selectedPin": "#c3b5ff"
+                "selectedProvinceBorder": "#e2bea3",
+                "pin": "#8ca9cf",
+                "selectedPin": "#dbaf74"
             }
         }
     },

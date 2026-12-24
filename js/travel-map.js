@@ -10,7 +10,7 @@
         const aviationPalette = typeof configData !== 'undefined' ? configData.travelMap?.aviationColors : null;
         for (const [scope, colors] of [['', palette], ['aviation-', aviationPalette]]) {
             for (const theme of ['light', 'dark']) {
-                for (const key of ['ocean', 'land', 'border', 'visited', 'selected', 'selectedBorder', 'provinceBorder', 'pin', 'selectedPin']) {
+                for (const key of ['ocean', 'land', 'border', 'visited', 'selected', 'selectedBorder', 'provinceBorder', 'selectedProvinceBorder', 'pin', 'selectedPin']) {
                     const color = colors?.[theme]?.[key];
                     if (atlas && typeof color === 'string' && CSS.supports('color', color)) {
                         const variable = key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
@@ -22,6 +22,8 @@
         const story = document.getElementById('travel-story');
         const configuredMode = typeof configData === 'undefined' ? null : configData.travelMap?.cardMode;
         const cardMode = ['full', 'compact'].includes(configuredMode) ? configuredMode : 'photo-first';
+        const desktopGlobe = matchMedia('(min-width: 901px)');
+        const sideAlbum = () => globe?.active && desktopGlobe.matches;
         const stackedStory = matchMedia('(max-width: 700px)');
         story.dataset.cardMode = cardMode;
         let overlayNotesExpanded = false;
@@ -34,7 +36,7 @@
         const horizontalWrap = typeof configData === 'undefined' || configData.travelMap?.horizontalWrap !== false;
         // Stored coordinates stay conventional; only their display position wraps.
         const displayCoordinates = ([latitude, longitude]) => [latitude, !horizontalWrap && pacificLayout && longitude < -30 ? longitude + 360 : longitude];
-        const worldBounds = pacificLayout ? [[-55, -30], [82, 330]] : [[-55, -175], [80, 180]];
+        const worldBounds = pacificLayout ? [[-51, -36], [76, 324]] : [[-55, -175], [80, 180]];
         const showDates = typeof configData !== 'undefined' && configData.travelMap?.showDates === true;
         const wheelConfig = typeof configData !== 'undefined' ? configData.travelMap?.wheelZoom : null;
         const wheelOption = (key, fallback, min, max) => Number.isFinite(wheelConfig?.[key])
@@ -62,7 +64,13 @@
         const provinceConfig = typeof configData !== 'undefined' ? configData.travelMap?.provinceBorders : null;
         const provinceBordersEnabled = provinceConfig?.enabled !== false;
         const provinceMinZoom = Number.isFinite(provinceConfig?.minZoom)
-            ? Math.max(0, Math.min(7, provinceConfig.minZoom)) : 4;
+            ? Math.max(0, Math.min(7, provinceConfig.minZoom)) : 3.5;
+        const defaultProvinceStyle = { weight: 0.9, opacity: 0.7, dashArray: [3, 3] };
+        const selectedProvinceStyle = {
+            dashArray: null,
+            weight: Number.isFinite(provinceConfig?.width) ? Math.max(0, provinceConfig.width) : 1.2,
+            opacity: Number.isFinite(provinceConfig?.opacity) ? Math.max(0, Math.min(1, provinceConfig.opacity)) : .85
+        };
         const photoLayout = typeof configData !== 'undefined' ? configData.travelMap?.photoLayout : null;
         const photoLayoutOption = (key, fallback, min, max) => Number.isFinite(photoLayout?.[key])
             ? Math.max(min, Math.min(max, photoLayout[key])) : fallback;
@@ -108,9 +116,12 @@
         if (!aviationEnabled) currentMode = 'places';
         let entries = datasets[currentMode];
         const aviationInitialView = typeof configData !== 'undefined' ? configData.travelMap?.aviationInitialView : null;
+        const travelMap = typeof configData !== 'undefined' ? configData.travelMap : null;
+        // The opening photo is independent of the 3D camera and Leaflet's bounds.
+        const globeCenter = datasets.places.find(entry => entry.id === travelMap?.globeCenterId)?.coordinates;
         const initialEntry = mode => mode === 'aviation'
             ? datasets.aviation.find(entry => entry.iata === String(aviationInitialView?.airport || 'SHA').toUpperCase()) || datasets.aviation[0]
-            : datasets[mode][0];
+            : datasets.places.find(entry => entry.id === travelMap?.globeAlbumId) || datasets.places[0];
         const modeSwitch = document.getElementById('travel-mode-switch');
         const airportCity = entry => `${SiteI18n.value(entry, 'place')} ${entry.iata}`;
         // Full names stay in data/native titles; popup and gallery use the short name.
@@ -141,6 +152,8 @@
         const visited = new Set(entries.map(entry => countryKey(entry.country)));
         const markers = new Map();
         let selected = null;
+        const provinceStyle = () => countryKey(selected?.country) === 'china' ? selectedProvinceStyle : defaultProvinceStyle;
+        let globe = null;
         let map = null;
         let countries = null;
         let provinceBorders = null;
@@ -181,6 +194,7 @@
         let layoutFinishTimer = 0;
         let loading = false;
         let worldView = true;
+        let frameVisits = true;
         let wheelActive = false;
         let wheelQuietUntil = 0;
         const indexedCountryDatasets = new WeakSet();
@@ -586,6 +600,7 @@
                 marker.setTooltipContent(pinTooltip(entry));
             });
             updateAirportHeading();
+            if (sideAlbum()) updateFilmstrip();
             updateModeInterface();
             scheduleMapLabels();
             if (!selected) return;
@@ -1104,7 +1119,7 @@
             L.geoJSON(provinceFeatures, {
                 pane: 'travelProvinceBorders', renderer: provinceRenderer, interactive: false,
                 coordsToLatLng: coordinates => L.latLng(coordinates[1], coordinates[0] + offset),
-                style: { className: 'travel-province-border', weight: 0.9, opacity: 0.7, dashArray: '3 3', fill: false }
+                style: { className: 'travel-province-border', ...provinceStyle(), lineCap: 'round', fill: false }
             }).addTo(provinceBorders);
             provinceWorldOffsets.add(offset);
         }
@@ -1117,16 +1132,21 @@
             }
             if (!map.hasLayer(provinceBorders)) provinceBorders.addTo(map);
             if (provinceFeatures) worldOffsets.forEach(addProvinceWorld);
-            if (provinceRequest) return;
-            // An optional, local overlay: its failure must never hide the atlas or pins.
-            provinceRequest = (async () => {
+            else loadProvinceBorders();
+        }
+
+        // The globe and Leaflet share one optional local GeoJSON request.
+        function loadProvinceBorders() {
+            if (provinceRequest) return provinceRequest;
+            return provinceRequest = (async () => {
                 const controller = new AbortController();
                 const timeout = setTimeout(() => controller.abort(), 8000);
                 try {
                     const response = await fetch(new URL('assets/maps/china-province-borders.geo.json', root), { signal: controller.signal });
                     if (!response.ok) throw new Error(`Province borders: ${response.status}`);
                     provinceFeatures = await response.json();
-                    if (!wheelActive) worldOffsets.forEach(addProvinceWorld);
+                    if (!wheelActive && map?.hasLayer(provinceBorders)) worldOffsets.forEach(addProvinceWorld);
+                    return provinceFeatures;
                 } catch (error) {
                     console.warn('Travel province borders could not load:', error.message);
                 } finally { clearTimeout(timeout); }
@@ -1175,6 +1195,9 @@
         }
 
         function updateCountries() {
+            const style = provinceStyle();
+            atlas.classList.toggle('is-china-selected', style === selectedProvinceStyle);
+            provinceBorders?.setStyle(style);
             countries?.eachLayer(group => group.eachLayer(layer => {
                 const key = countryKey(layer.feature.properties.name);
                 const isSelected = !!selected && key === countryKey(selected.country);
@@ -1192,22 +1215,28 @@
         let leaderFrame = 0;
 
         function scheduleLeader() {
-            if (!story.hidden && !stackedStory.matches && !leaderFrame) leaderFrame = requestAnimationFrame(drawLeader);
+            if (!globe?.active && !story.hidden && !stackedStory.matches && !leaderFrame) leaderFrame = requestAnimationFrame(drawLeader);
         }
 
         function drawLeader() {
             leaderFrame = 0;
-            if (!selected || story.hidden || stackedStory.matches || story.classList.contains('is-docked')) return;
+            if (globe?.active || !selected || story.hidden || stackedStory.matches || story.classList.contains('is-docked')) return;
             const bounds = canvas.getBoundingClientRect();
+            L.DomUtil.setPosition(leader, map.containerPointToLayerPoint([0, 0]));
+            leader.style.width = bounds.width + 'px';
+            leader.style.height = bounds.height + 'px';
             const marker = nearestMarkerCopy(selected, map.getCenter().lng);
-            const pin = marker.getElement();
-            const point = map.latLngToContainerPoint(marker.getLatLng());
-            if (pin && (!markerLayer.getVisibleParent || markerLayer.getVisibleParent(marker) === marker)) {
+            const visible = markerLayer.getVisibleParent?.(marker) || marker;
+            const pin = visible.getElement();
+            const point = map.latLngToContainerPoint(visible.getLatLng());
+            let radius = 0;
+            if (pin) {
                 // Read the drawn pin during animated zooms and cluster expansion.
                 const box = pin.getBoundingClientRect();
-                const anchor = marker.options.icon.options.iconAnchor;
-                point.x = box.left - bounds.left + anchor[0];
-                point.y = box.top - bounds.top + anchor[1];
+                const circular = visible !== marker || currentMode === 'aviation';
+                radius = circular ? box.width / 2 + 2 : 0;
+                point.x = box.left - bounds.left + box.width / 2;
+                point.y = box.top - bounds.top + (circular ? box.height / 2 : marker.options.icon.options.iconAnchor[1]);
             }
             if (canvas.querySelector('.leaflet-zoom-anim, .leaflet-cluster-anim')) scheduleLeader();
             const {x, y} = point;
@@ -1222,9 +1251,11 @@
             }
             const endX = (story.classList.contains('is-on-left') ? card.right : card.left) - bounds.left;
             const endY = card.top - bounds.top + card.height / 2;
-            const bend = (endX - x) * .45;
-            leaderPath.setAttribute('d', `M ${x} ${y} C ${x + bend} ${y}, ${endX - bend} ${endY}, ${endX} ${endY}`);
-            leaderDot.setAttribute('cx', x);
+            // Touch the outside of a numbered cluster, leaving its count legible.
+            const startX = x + Math.sign(endX - x) * radius;
+            const bend = (endX - startX) * .45;
+            leaderPath.setAttribute('d', `M ${startX} ${y} C ${startX + bend} ${y}, ${endX - bend} ${endY}, ${endX} ${endY}`);
+            leaderDot.setAttribute('cx', startX);
             leaderDot.setAttribute('cy', y);
             leader.style.visibility = 'visible';
         }
@@ -1238,7 +1269,7 @@
 
         function fitStory() {
             if (story.hidden) return;
-            if (stackedStory.matches) {
+            if (globe?.active || stackedStory.matches) {
                 story.classList.add('is-docked');
                 applyCardMode('full');
                 leader.style.visibility = 'hidden';
@@ -1304,37 +1335,65 @@
             leader.style.visibility = 'hidden';
             focusAfterLayout = null;
             markSelection(null);
-            if (restoreFocus) (storyOpener?.getElement() || worldButton).focus({ preventScroll: true });
+            if (globe?.active) globe.select(null);
+            if (restoreFocus) {
+                const fallback = globe?.active ? globe.canvas : worldButton;
+                const opener = storyOpener === shuffle ? shuffle : globe?.active ? null : storyOpener?.getElement();
+                (opener || fallback).focus({ preventScroll: true });
+            }
             storyOpener = null;
         }
 
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && !dialog.open && !story.hidden) {
+            if (!sideAlbum() && event.key === 'Escape' && !dialog.open && !story.hidden) {
                 event.preventDefault();
                 closeStory(true);
             }
         });
 
-        function selectPlace(entry, marker) {
+        function selectPlace(entry, marker, fromShuffle = false) {
             finishWheelZoom();
             stopPlaceFlight();
-            storyOpener = marker;
+            storyOpener = fromShuffle ? shuffle : marker;
             const anchorLongitude = marker.getLatLng().lng;
             const pinX = map.latLngToContainerPoint(marker.getLatLng()).x;
-            story.classList.toggle('is-on-left', pinX > map.getSize().x / 2);
+            story.classList.toggle('is-on-left', !globe?.active && pinX > map.getSize().x / 2);
             story.hidden = false;
             markSelection(entry);
             showStory(entry);
             fitStory();
             const dismiss = story.querySelector('.travel-story-close');
-            dismiss.focus({ preventScroll: true });
-            if (story.classList.contains('is-docked')) dismiss.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+            if (sideAlbum()) {
+                updateFilmstrip();
+            } else {
+                dismiss.focus({ preventScroll: true });
+                if (story.classList.contains('is-docked')) dismiss.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+            }
             SiteI18n.text(announcement, 'life.placeAnnouncement', { place: SiteI18n.value(entry, 'place'), country: SiteI18n.value(entry, 'country'), count: photos.length });
+            if (globe?.active) {
+                globe.select(entry);
+                return;
+            }
             if (map) {
                 worldView = false;
                 const coordinates = displayCoordinates(entry.coordinates);
                 if (horizontalWrap && Number.isFinite(anchorLongitude)) {
                     coordinates[1] += 360 * Math.round((anchorLongitude - coordinates[1]) / 360);
+                }
+                // Shuffled places may be on the other side of the world. Leave room for the photo.
+                if (fromShuffle) {
+                    focusAfterLayout = null;
+                    const nearby = entries.some(other => other !== entry && map.distance(other.coordinates, coordinates) < 85000);
+                    const zoom = Math.min(nearby ? 7 : 5.5, map.getMaxZoom());
+                    const shift = story.classList.contains('is-docked') ? 0
+                        : map.getSize().x * (story.classList.contains('is-on-left') ? -.21 : .21);
+                    const center = map.unproject(map.project(coordinates, zoom).add([shift, 0]), zoom);
+                    if (placeDuration && !reducedMotion.matches) {
+                        placeFlight = { coordinates: center, zoom, until: performance.now() + placeDuration + 140 };
+                        map.on('moveend', completePlaceFlight);
+                        resumePlaceFlight();
+                    } else map.setView(center, zoom, { animate: false });
+                    return;
                 }
                 if (keepSelectedVisible) {
                     focusAfterLayout = coordinates;
@@ -1380,6 +1439,78 @@
                 summary.hidden = !(typeof configData !== 'undefined' && configData.travelMap?.showSummary === true);
             }
         }
+        // The desktop globe keeps the journal in an independent column.
+        const strip = element('div', 'globe-filmstrip');
+        function updateFilmstrip() {
+            const stops = entries.filter(entry => entry === selected || preparePhotos(entry).length);
+            const count = Math.min(5, stops.length);
+            const index = stops.indexOf(selected);
+            strip.hidden = count < 2 || index < 0;
+            if (strip.hidden) return;
+            if (!strip.parentNode) story.append(strip);
+            const start = Math.max(0, Math.min(index - 2, stops.length - count));
+            const buttons = stops.slice(start, start + count).map(entry => {
+                const button = element('button');
+                button.type = 'button';
+                button.title = SiteI18n.value(entry, 'place') + (entry.iata ? ' ' + entry.iata : '');
+                button.setAttribute('aria-label', button.title);
+                button.setAttribute('aria-pressed', String(entry === selected));
+                const preview = element('img');
+                preview.alt = '';
+                const photo = preparePhotos(entry)[0];
+                if (photo) applySiteCardImage(preview, photo.src, '96px');
+                button.append(preview);
+                button.addEventListener('click', () => {
+                    selectPlace(entry, nearestMarkerCopy(entry, map.getCenter().lng));
+                    strip.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+                });
+                return button;
+            });
+            strip.replaceChildren(...buttons);
+        }
+        function syncAlbum() {
+            if (!sideAlbum() || !entries.length) return;
+            if (selected) {
+                updateFilmstrip();
+                return;
+            }
+            const entry = initialEntry(currentMode);
+            selectPlace(entry, nearestMarkerCopy(entry, map.getCenter().lng));
+        }
+        desktopGlobe.addEventListener('change', () => {
+            if (sideAlbum()) globe.syncDesktopAlbum();
+        });
+        // Shuffle places without repeating a stop until the deck runs out.
+        const shuffle = document.getElementById('travel-shuffle');
+        let deck = [];
+        function refillDeck() {
+            deck = entries.filter(entry => preparePhotos(entry).length);
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            shuffle.hidden = !deck.length;
+        }
+        function previewDeck() {
+            if (!deck.length) refillDeck();
+            if (deck.length > 1 && deck.at(-1) === selected) deck.unshift(deck.pop());
+            const prints = deck.slice(-3).map(entry => {
+                const image = element('img');
+                image.alt = '';
+                applySiteCardImage(image, preparePhotos(entry)[0].src, '44px');
+                return image;
+            });
+            shuffle.querySelector('.travel-prints').replaceChildren(...prints);
+        }
+        shuffle.addEventListener('click', () => {
+            if (deck.at(-1) === selected && deck.length > 1) deck.unshift(deck.pop());
+            const entry = deck.pop();
+            if (!entry || !markers.has(entry)) return;
+            const marker = nearestMarkerCopy(entry, map.getCenter().lng);
+            selectPlace(entry, marker, true);
+            previewDeck();
+        });
+
         function switchMode(mode) {
             if (mode === currentMode || !datasets[mode] || (mode === 'aviation' && !aviationEnabled)) return;
             finishWheelZoom();
@@ -1387,8 +1518,12 @@
             focusAfterLayout = null;
             clearTimeout(layoutFinishTimer);
             closeStory();
+            frameVisits = true;
             currentMode = mode;
             entries = datasets[mode];
+            globe?.refresh();
+            deck = [];
+            previewDeck();
             selected = null;
             visited.clear();
             entries.forEach(entry => visited.add(countryKey(entry.country)));
@@ -1410,6 +1545,7 @@
             updateCountries();
             if (mode === 'aviation' && entries.length) focusInitialAirport(initialEntry(mode));
             else fitWorld();
+            syncAlbum();
             try { localStorage.setItem('siteLifeMapMode', currentMode); } catch { /* Optional preference. */ }
         }
         modeSwitch?.querySelectorAll('button').forEach(button => {
@@ -1434,7 +1570,12 @@
             finishWheelZoom();
             stopPlaceFlight();
             worldView = true;
-            map.fitBounds(worldBounds, { padding: [14, 14], animate: false });
+            if (frameVisits && canvas.clientWidth < 640 && entries.length > 1) {
+                const points = entries.map(entry => displayCoordinates(entry.coordinates));
+                map.fitBounds(points, { padding: [26, 56], maxZoom: 3, animate: false });
+            } else {
+                map.fitBounds(worldBounds, { padding: [14, 14], animate: false });
+            }
         }
 
         function minimumWorldZoom() {
@@ -1461,6 +1602,48 @@
             }
         }
 
+        // A geographic grid below the country polygons. Leaflet moves it with the map.
+        function addOceanLayer() {
+            const pane = map.createPane('atlasSea');
+            pane.setAttribute('aria-hidden', 'true');
+            const grid = [];
+            const west = horizontalWrap ? -900 : pacificLayout ? -30 : -180;
+            const east = horizontalWrap ? 900 : west + 360;
+            for (let lon = west; lon <= east; lon += 30) grid.push([[-85, lon], [85, lon]]);
+            for (let lat = -60; lat <= 60; lat += 30) grid.push([[lat, west], [lat, east]]);
+            L.polyline(grid, {
+                renderer: L.svg({ pane: 'atlasSea' }), className: 'travel-graticule',
+                interactive: false, weight: 1, smoothFactor: 0
+            }).addTo(map);
+
+            const seaNames = [];
+            const labels = [
+                ['pacific', 13, -155], ['indian', -21, 76], ['atlantic', -18, -15]
+            ];
+            for (const [name, lat, lon] of labels) {
+                for (let x = lon + 360 * Math.ceil((west - lon) / 360); x < east; x += 360) {
+                    const label = element('span');
+                    SiteI18n.text(label, 'life.' + name);
+                    const nameMarker = L.marker([lat, x], {
+                        pane: 'atlasSea', interactive: false, keyboard: false,
+                        icon: L.divIcon({ className: 'travel-sea-name', iconSize: [0, 0], html: label })
+                    }).addTo(map);
+                    seaNames.push(nameMarker);
+                }
+            }
+            const adapt = () => {
+                pane.hidden = map.getZoom() >= 4 || map.getZoom() < 1;
+                const size = map.getSize();
+                for (const marker of seaNames) {
+                    const { x, y } = map.latLngToContainerPoint(marker.getLatLng());
+                    marker.getElement().hidden = map.getZoom() < 2 || map.getZoom() >= 3.5
+                        || x < 80 || x > size.x - 80 || y < 32 || y > size.y - 40;
+                }
+            };
+            map.on('moveend resize', adapt);
+            adapt();
+        }
+
         function createMap() {
             if (!window.L) throw new Error('Map library unavailable');
             map = L.map(canvas, {
@@ -1472,6 +1655,11 @@
                 worldCopyJump: horizontalWrap,
                 attributionControl: true, maxBounds: horizontalWrap ? null : (pacificLayout ? [[-85, -70], [85, 370]] : [[-85, -220], [85, 220]]), maxBoundsViscosity: 0.7
             });
+            // Keep the line above the land, underneath markers and type.
+            const lines = map.createPane('travelLeaders');
+            lines.style.zIndex = '408';
+            lines.style.pointerEvents = 'none';
+            lines.append(leader);
             countryLabelPane = map.createPane('travelCountryLabels');
             countryLabelPane.style.zIndex = '410';
             countryLabelPane.style.pointerEvents = 'none';
@@ -1680,6 +1868,7 @@
             }, { capture: true }));
             reducedMotion.addEventListener('change', () => { if (wheelRespectsReducedMotion) finishWheelZoom(); });
             fitWorld();
+            addOceanLayer();
             updateMarkerSizes();
             markerLayer = typeof L.markerClusterGroup === 'function' ? L.markerClusterGroup({
                 maxClusterRadius: 36, showCoverageOnHover: false,
@@ -1754,6 +1943,7 @@
             fitting = false;
             worldButton.hidden = false;
             worldButton.addEventListener('click', () => {
+                frameVisits = false;
                 closeStory();
                 fitting = true;
                 fitWorld();
@@ -1786,6 +1976,21 @@
                 renderCountryDataset(features, '50m');
                 message.hidden = true;
                 canvas.dataset.state = 'ready';
+                previewDeck();
+                shuffle.disabled = false;
+                // The atlas remains usable even in browsers without a canvas renderer.
+                if (!globe && window.TravelGlobe) {
+                    try {
+                        globe = window.TravelGlobe({
+                            atlas, countryKey, features: features.features, visited, clusterTiers, sideAlbum, syncAlbum, globeCenter,
+                            baseCountryLabels, cityFontSize, countryOpacity, selectedCountryOpacity, countryMaxFontSize,
+                            provinceMinZoom, provinceStyle, loadProvinceBorders: provinceBordersEnabled ? loadProvinceBorders : null,
+                            entries: () => entries, current: () => selected, close: closeStory,
+                            open: entry => selectPlace(entry, nearestMarkerCopy(entry, map.getCenter().lng))
+                        });
+                        globe?.switchTo(true);
+                    } catch (error) { console.warn('Globe unavailable', error); }
+                }
                 updateMapResolution();
             } catch (error) {
                 canvas.dataset.state = 'error';

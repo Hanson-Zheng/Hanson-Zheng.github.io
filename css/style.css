@@ -562,8 +562,7 @@ ul {
     margin-bottom: 40px;
 }
 
-.pub-year-header,
-.life-page .travel-heading {
+.pub-year-header {
     font-size: 1.5rem;
     margin-bottom: 20px;
     color: var(--light-text);

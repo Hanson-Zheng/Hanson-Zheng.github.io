@@ -21,6 +21,7 @@
     --travel-selected: var(--travel-light-selected, #83b8a5);
     --travel-selected-border: var(--travel-light-selected-border, #346e63);
     --travel-province-border: var(--travel-light-province-border, #496e62);
+    --travel-selected-province-border: var(--travel-light-selected-province-border, var(--travel-province-border));
     --travel-pin: var(--travel-light-pin, #285cc4);
     --travel-selected-pin: var(--travel-light-selected-pin, #493bb5);
     --travel-cluster-bg: #fff;
@@ -44,6 +45,7 @@
     --travel-selected: var(--travel-dark-selected, #e39b79);
     --travel-selected-border: var(--travel-dark-selected-border, #f7caa6);
     --travel-province-border: var(--travel-dark-province-border, #eed0bc);
+    --travel-selected-province-border: var(--travel-dark-selected-province-border, var(--travel-province-border));
     --travel-pin: var(--travel-dark-pin, #96b8ff);
     --travel-selected-pin: var(--travel-dark-selected-pin, #c3b5ff);
     --travel-cluster-bg: #15233a;
@@ -55,6 +57,7 @@
     --travel-selected: var(--travel-aviation-light-selected, #b99962);
     --travel-selected-border: var(--travel-aviation-light-selected-border, #816036);
     --travel-province-border: var(--travel-aviation-light-province-border, #937b55);
+    --travel-selected-province-border: var(--travel-aviation-light-selected-province-border, var(--travel-province-border));
 }
 [data-theme="dark"] .travel-atlas[data-mode="aviation"] {
     --travel-stroke: var(--travel-aviation-dark-border, #566174);
@@ -62,6 +65,7 @@
     --travel-selected: var(--travel-aviation-dark-selected, #aa8955);
     --travel-selected-border: var(--travel-aviation-dark-selected-border, #e8c584);
     --travel-province-border: var(--travel-aviation-dark-province-border, #c5ad82);
+    --travel-selected-province-border: var(--travel-aviation-dark-selected-province-border, var(--travel-province-border));
 }
 .life-page { padding-top: calc(var(--nav-height) + 40px); }
 .life-brewing-caption { white-space: pre-line; }
@@ -72,6 +76,8 @@
 .travel-country.is-selected { fill: var(--travel-selected); stroke: var(--travel-selected-border); stroke-width: 1.6; stroke-opacity: 1; }
 .travel-country.is-visited:not(.is-selected):hover { fill: color-mix(in srgb, var(--travel-visited) 60%, var(--travel-selected)); }
 .travel-province-border { fill: none; stroke: var(--travel-province-border); pointer-events: none; }
+.travel-atlas.is-china-selected .travel-province-border { stroke: var(--travel-selected-province-border); }
+:root:not([data-theme="dark"]) #travel-map .travel-province-border { opacity: 0.5; }
 .travel-country:focus { outline: none; }
 .travel-country:focus-visible { stroke: var(--travel-selected); stroke-width: 1.8; }
 .travel-country-label, .travel-city-label { position: absolute; pointer-events: none; user-select: none; }
@@ -84,7 +90,7 @@
 .travel-country-label[lang="zh-CN"] { font-weight: 300; letter-spacing: 0.12em; }
 .travel-country-label.is-visited { color: #fff; }
 [data-theme="dark"] .travel-country-label { color: #e0e9f4; }
-[data-theme="dark"] .travel-country-label.is-visited { color: #241b18; }
+[data-theme="dark"] .travel-country-label.is-visited { color: #f2dfd4; }
 .travel-atlas[data-mode="aviation"] .travel-country-label.is-visited { color: #5f4b2c; }
 [data-theme="dark"] .travel-atlas[data-mode="aviation"] .travel-country-label.is-visited { color: #fff0d0; }
 .travel-city-label { width: max-content; height: var(--travel-city-line-height, 24px); color: var(--primary-color); font-size: var(--travel-city-font-size, 15px); font-weight: 500; line-height: var(--travel-city-line-height, 24px); white-space: nowrap; text-shadow: none; }

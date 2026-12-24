@@ -1,0 +1,168 @@
+/* V24 • two projections of the same travel journal */
+.travel-atlas[data-surface="globe"] :is(#travel-map,.travel-world-button,.travel-map-note) {
+    visibility: hidden; pointer-events: none;
+}
+.travel-atlas[data-surface="map"] .travel-world-button { left: auto; right: 67px; }
+#earth, .earth-switch {
+    --paper: rgb(255 255 255 / 92%);
+    --edge: rgb(32 65 109 / 12%);
+    --ink: #415e79;
+}
+[data-theme="dark"] :is(#earth,.earth-switch) {
+    --paper: rgb(18 33 54 / 95%);
+    --edge: rgb(207 232 255 / 18%);
+    --ink: #afc8e2;
+}
+#earth {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 48% 40%, #fafbfb, #f0f4f6 68%, #e8eef2);
+    overflow: hidden; isolation: isolate;
+}
+[data-theme="dark"] #earth { background: radial-gradient(ellipse at 48% 38%, #14263a, #0b1525 65%, #080f1b); }
+#earth canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#earth canvas:active { cursor: grabbing; }
+#earth canvas:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -3px; }
+.earth-switch, .earth-controls {
+    position: absolute; display: flex; align-items: center; top: 14px;
+    padding: 4px; background: var(--paper); border: 1px solid var(--edge);
+    border-radius: 24px; box-shadow: var(--map-shadow);
+}
+.earth-switch { left: 14px; z-index: 1; }
+.earth-switch[hidden], #earth[hidden] { display: none; }
+.earth-controls { right: 14px; flex-direction: column; border-radius: 19px; }
+.earth-switch button, .earth-controls button {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    height: 32px; background: transparent; border: 0; border-radius: 18px;
+    color: var(--ink); font: inherit; font-size: .8rem; font-weight: 560; cursor: pointer;
+}
+.earth-switch button { padding: 0 13px; }
+.earth-controls button { width: 32px; font-size: .91rem; }
+.earth-controls button:last-child { font-size: .82rem; }
+.earth-controls button:disabled { opacity: .35; cursor: default; }
+.earth-switch button:hover, .earth-controls button:enabled:hover { color: var(--accent-color); background: var(--accent-surface); }
+.earth-switch button[aria-pressed=true] { color: var(--bg-color); background: var(--primary-color); }
+#earth-help, .earth-location {
+    position: absolute; bottom: 16px; color: var(--ink); font-size: 12px;
+    pointer-events: none; user-select: none; line-height: 1.5;
+}
+#earth-help { left: 20px; }
+.earth-location { right: 20px; text-align: right; font-variant-numeric: tabular-nums; }
+.earth-location a { display: block; font-size: 10px; pointer-events: auto; color: inherit; }
+.earth-location a:hover { text-decoration: underline; }
+.earth-coordinates {
+    display: flex; align-items: center; justify-content: flex-end; gap: 5px;
+    white-space: nowrap; pointer-events: auto; cursor: help;
+}
+.earth-coordinates b { font-weight: 550; margin-right: 3px; }
+.earth-reticle {
+    position: absolute; pointer-events: none; transform: translate(-50%, -50%);
+    color: #253f5b; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fffe);
+}
+[data-theme="dark"] .earth-reticle { color: #c2d4e5; filter: drop-shadow(0 0 2px #11223b) drop-shadow(0 0 1px #11223b); }
+#earth:has(.earth-coordinates:hover) .earth-reticle {
+    width: 52px; height: 52px;
+}
+#earth:has(.earth-coordinates:hover) .earth-coordinates { color: var(--accent-color); }
+@media (prefers-reduced-motion: no-preference) {
+    .earth-reticle { transition: width .18s, height .18s; }
+}
+.earth-points { position: absolute; inset: 0; pointer-events: none; }
+.earth-point {
+    position: absolute; top: 0; left: 0; width: var(--size); height: var(--size); pointer-events: auto;
+    display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff;
+    background: #36568a; color: #fff; font: 650 var(--digits)/1 Inter, sans-serif;
+    font-variant-numeric: tabular-nums; cursor: pointer; touch-action: none;
+    box-shadow: 0 2px 6px #14264235, 0 0 0 4px #36568a18;
+}
+[data-theme="dark"] .earth-point { background: var(--travel-pin); border-color: var(--bg-color); color: var(--bg-color); }
+.earth-point.active { z-index: 2; background: #9e4e35; box-shadow: 0 0 0 5px #b5674836, 0 2px 6px #182b4540; }
+[data-theme="dark"] .earth-point.active { background: var(--travel-selected-pin); }
+.earth-point::before { content: ''; position: absolute; width: max(100%, 25px); height: max(100%, 25px); }
+.earth-point:focus-visible, .earth-point:hover { z-index: 4; outline: 3px solid #fffc; outline-offset: 2px; }
+.earth-point::after {
+    position: absolute; content: attr(data-label); bottom: calc(100% + 7px);
+    padding: 6px 10px; color: var(--primary-color); background: var(--paper);
+    border-radius: 7px; font: 550 13px/1.25 Inter, var(--site-chinese-font), sans-serif;
+    white-space: nowrap; pointer-events: none; display: none; box-shadow: var(--map-shadow);
+}
+.earth-point:not(.label-drawn):is(:hover,:focus-visible)::after { display: block; }
+.earth-point:is(:hover,:focus-visible) { z-index: 5; }
+@media (max-width: 700px) {
+    .travel-atlas[data-surface="globe"] .travel-map-wrap { min-height: clamp(342px, 106vw, 520px); }
+    .earth-switch { left: 9px; top: 9px; }
+    .earth-switch button { height: 29px; padding: 0 10px; font-size: 12px; }
+    .earth-controls { top: 9px; right: 9px; padding: 2px; }
+    .earth-controls button { width: 30px; height: 31px; }
+    #earth-help { left: 13px; bottom: 10px; font-size: 11px; }
+    .earth-location { right: 13px; bottom: 10px; }
+    .earth-coordinates, .earth-reticle { display: none; }
+    .travel-atlas[data-surface="map"] .travel-world-button { right: 56px; }
+    .travel-atlas[data-surface="map"] .travel-world-button span { display: none; }
+}
+
+/* One shared row. Only the photograph flexes as the text wraps. */
+.globe-filmstrip { display: none; }
+@media (min-width: 901px) {
+    .travel-atlas[data-surface="globe"] {
+        --globe-height: clamp(486px, min(47vw, 72svh), 656px);
+        grid-template: "map story" minmax(var(--globe-height), auto) / minmax(0, 1.28fr) minmax(0, 1fr);
+        align-items: stretch; gap: clamp(14px, 1.6vw, 24px);
+        border: none; overflow: visible; background: transparent;
+    }
+    [data-surface="globe"] .travel-map-wrap {
+        border-radius: var(--travel-panel-radius);
+        border: 1px solid var(--border-color); overflow: hidden;
+    }
+    [data-surface="globe"] .travel-story.is-docked {
+        align-self: stretch; container-type: inline-size;
+        display: flex; flex-direction: column; gap: clamp(11px, 1vw, 15px);
+        padding: clamp(17px, 1.7vw, 26px);
+        border: 1px solid var(--border-color); border-radius: var(--travel-panel-radius);
+    }
+    [data-surface="globe"] .travel-story-close { display: none; }
+    [data-surface="globe"] .travel-figure { display: contents; }
+    [data-surface="globe"] .travel-media {
+        /* Limit landscape photos by album width and portrait photos by free height. */
+        container-type: size;
+        flex: 1 0 148px;
+        max-height: calc(100cqw / var(--photo-ratio, 1.6));
+    }
+    [data-surface="globe"] .travel-story.is-docked .travel-photo-button {
+        width: min(100%, calc(100cqh * var(--photo-ratio, 1.6)));
+    }
+    [data-surface="globe"] .travel-photo-footer { margin-top: -4px; }
+    [data-surface="globe"] .travel-story-heading { align-items: center; }
+    [data-surface="globe"] .travel-story:not(.is-aviation) .travel-story-heading > div:first-child {
+        font-size: clamp(1.15rem, 1.68vw, 1.48rem);
+    }
+    [data-surface="globe"] .travel-story-heading .travel-photo-navigation { flex: none; }
+    [data-surface="globe"] .travel-story-title { font-size: 1.05rem; }
+    [data-surface="globe"] .travel-description { font-size: .94rem; line-height: 1.55; margin-top: 4px; }
+    [data-surface="globe"] .globe-filmstrip:not([hidden]) {
+        display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin-top: auto;
+    }
+    .globe-filmstrip button {
+        display: block; aspect-ratio: 1.52; cursor: pointer; border-radius: 8px;
+        border: none; overflow: hidden; background: var(--bg-alt); padding: 0;
+    }
+    .globe-filmstrip button[aria-pressed=true], .globe-filmstrip button:hover {
+        outline: 2px solid var(--accent-color); outline-offset: 2px;
+    }
+    .globe-filmstrip img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+    .travel-atlas[data-surface="globe"] { grid-template-rows: min(65vw, 560px) auto; }
+}
+
+.earth-point.label-below::after { bottom: auto; top: calc(100% + 7px); }
+.earth-point.label-left::after { right: 0; }
+.earth-point.label-right::after { left: 0; }
+.earth-controls { z-index: 6; }
+
+@media (min-width: 901px) and (max-width: 1100px) {
+    #earth-help { left: 10px; font-size: 11px; }
+    .earth-location { right: 10px; font-size: 11px; }
+}
+#earth.zoomed :is(#earth-help,.earth-location) {
+    background: var(--paper); padding: 4px 9px; border-radius: 8px;
+}
