@@ -1,6 +1,6 @@
 // Orthographic globe. The coastline, controls and journal all use the local atlas.
 window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, current, open, close, clusterTiers, sideAlbum, syncAlbum, globeCenter,
-    baseCountryLabels, cityFontSize, countryOpacity, selectedCountryOpacity, countryMaxFontSize,
+    baseCountryLabels, countryDetailForZoom, cityFontSize, countryOpacity, selectedCountryOpacity, countryMaxFontSize,
     provinceMinZoom, provinceStyle, loadProvinceBorders }) {
     const view = atlas.querySelector('#earth');
     const canvas = view.querySelector('canvas');
@@ -87,14 +87,42 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
         }
         if (closed) path.closePath();
     }
-    const countries = features.map(({ id, properties, geometry }) => ({
-        label: String(id) === '158' || properties.name === 'Taiwan' ? null :
-            (baseCountryLabels[properties.name] || { name:properties.name }),
-        key: countryKey(properties.name),
-        rings: (geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates)
-            .flat().map(ring => ring.map(([lon, lat]) => vector(lat, lon)))
-    }));
-    const chinaIndex = features.findIndex(f => f.properties.name === 'China');
+    function indexCountries(data, labels) {
+        return data.map(({ id, properties, geometry, bbox }) => ({
+            label: String(id) === '158' || properties.name === 'Taiwan' ? null :
+                (labels[properties.name] || { name:properties.name }),
+            key: countryKey(properties.name),
+            mainland: properties.name === 'China',
+            geometry, bbox, rings: null
+        }));
+    }
+    const overview = indexCountries(features, baseCountryLabels);
+    let countries = overview, detailed;
+    view.dataset.resolution = '50m';
+
+    function updateResolution() {
+        // At the center, 2πr CSS pixels equal a full turn at the equator.
+        const data = countryDetailForZoom(Math.log2(tau*r/256), countries !== overview);
+        if (data && !detailed) detailed = indexCountries(data.features, data.labels);
+        const next = data ? detailed : overview;
+        if (countries === next) return;
+        countries = next;
+        view.dataset.resolution = data ? '10m' : '50m';
+        // The two datasets have different feature orders and island counts.
+        countryAnchors.length = 0;
+    }
+
+    // A spherical cap through the farthest viewport corner encloses every
+    // visible point. Pad the cap for strokes and allow all longitudes at a pole.
+    function visibleBounds() {
+        const radius = Math.hypot(Math.max(cx,w-cx), Math.max(cy,h-cy)) + 3;
+        const sine = Math.min(1, radius/r);
+        const latitude = Math.asin(sine)/rad;
+        const longitude = Math.abs(camera.lat)+latitude >= 90 ? 180 : Math.asin(Math.min(1,sine/up))/rad;
+        return ([west,south,east,north]) =>
+            north >= camera.lat-latitude && south <= camera.lat+latitude &&
+            Math.abs(wrap((west+east)/2-camera.lon)) <= longitude+(east-west)/2;
+    }
     let provinceLines;
     function drawProvinces(china) {
         // Near the center, one radian spans r pixels. Match Leaflet's equatorial scale.
@@ -191,34 +219,43 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
         ctx.stroke(lines);
         targets = [];
         ctx.lineJoin = 'round';
-        const layers = [];
-        for (const country of countries) {
+        const visible = visibleBounds();
+        // Retain feature indices for the label mask as the visible set changes.
+        const layers = new Array(countries.length);
+        let china;
+        countries.forEach((country, index) => {
+            if (country.bbox && !visible(country.bbox)) return;
+            const { geometry } = country;
+            country.rings ??= (geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates)
+                .flat().map(ring => ring.map(([lon, lat]) => vector(lat, lon)));
             const path = new Path2D();
             for (const ring of country.rings) trace(path,ring,true);
+            if (country.mainland) china = path;
             const seen = visited.has(country.key);
             const chosen = country.key === key;
             const fill = chosen ? (dark ? night.selected : air ? '#996836' : '#41796c')
                 : seen ? (dark ? night.visited : air ? '#e2d2b4' : '#aecbbe')
                 : dark ? night.land : '#f6f4ed';
             if (seen) targets.push({path,key:country.key});
-            layers.push({path,fill,chosen,seen});
-        }
+            layers[index] = {path,fill,chosen,seen};
+        });
         ctx.strokeStyle = dark ? '#091c354d' : '#63808d35';
         ctx.lineWidth = 2.6;
-        for (const {path} of layers) ctx.stroke(path);
-        for (const {path,fill,seen} of layers) {
+        layers.forEach(({path}) => ctx.stroke(path));
+        layers.forEach(({path,fill,seen}) => {
             ctx.fillStyle = fill;
             ctx.fill(path,'evenodd');
             ctx.strokeStyle = dark ? night.border : seen && !air ? '#628b80' : '#a4b6bc';
             ctx.lineWidth = .62;
             ctx.stroke(path);
-        }
-        drawProvinces(layers[chinaIndex]?.path);
-        for (const {path,chosen} of layers) if (chosen) {
+        });
+        drawProvinces(china);
+        layers.forEach(({path,chosen}) => {
+            if (!chosen) return;
             ctx.strokeStyle = dark ? night.outline : air ? '#694724' : '#284f49';
             ctx.lineWidth = 1.6;
             ctx.stroke(path);
-        }
+        });
         // A broad soft key light, then a thin band of scattered light at the rim.
         ctx.fillStyle = shade(cx-r*.31,cy-r*.43,r*1.59,[
             [0,dark?'#c8eeff0a':'#ffffff24'],[.43,'#ffffff00'],[.75,dark?'#062f602e':'#30475c21'],[1,dark?'#031c48a0':'#1e374d80']]);
@@ -434,7 +471,7 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
                 const scale = Math.min(1,r/radius);
                 const size = font*scale;
                 const box = {x:x-width*scale/2,y:y-size*.6,w:width*scale,h:size*1.2};
-                if (size<11 || !free(box)) continue;
+                if (size<11 || !layers[id-1] || !free(box)) continue;
                 const {chosen,seen,path}=layers[id-1];
                 const name = SiteI18n.value(countries[id-1].label,'name');
                 ctx.save();
@@ -521,6 +558,7 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
             else request();
         }
         basis();
+        updateResolution();
         view.classList.toggle('zoomed', camera.zoom > 1.04);
         const layers = paint();
         layoutPins();
@@ -708,5 +746,5 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
     document.fonts?.addEventListener('loadingdone',request);
     if (matchMedia('(pointer: coarse)').matches) SiteI18n.text(view.querySelector('#earth-help'),'life.earthTouch');
     refresh();
-    return {canvas, get active(){return active;}, select, refresh, switchTo, syncDesktopAlbum};
+    return {canvas, get active(){return active;}, select, refresh, redraw:request, switchTo, syncDesktopAlbum};
 };

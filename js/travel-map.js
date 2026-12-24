@@ -1061,18 +1061,22 @@
             const oversizedBuffer = detailRenderBounds
                 && detailRenderBounds.getEast() - detailRenderBounds.getWest()
                     > (viewport.getEast() - viewport.getWest()) * 6;
-            const threshold = currentResolution === '10m' ? detailMinZoom - 0.5 : detailMinZoom;
-            const wantsDetail = detailEnabled && (currentResolution === '10m' ? map.getZoom() > threshold : map.getZoom() >= threshold);
-            if (!wantsDetail) {
-                if (currentResolution !== '50m' || outsideBuffer || oversizedBuffer) renderCountryDataset(baseCountryFeatures, '50m');
-                return;
+            const detail = countryDetailForZoom(map.getZoom(), currentResolution === '10m');
+            const resolution = detail ? '10m' : '50m';
+            if (currentResolution !== resolution || outsideBuffer || oversizedBuffer) {
+                renderCountryDataset(detail || baseCountryFeatures, resolution);
             }
-            if (detailedCountryFeatures) {
-                if (currentResolution !== '10m' || outsideBuffer || oversizedBuffer) {
-                    renderCountryDataset(detailedCountryFeatures, '10m');
-                }
-                return;
-            }
+        }
+
+        // Both views use the same scale, request and decoded GeoJSON. Each keeps
+        // its own half-level hysteresis so switching views does not change zoom.
+        function countryDetailForZoom(zoom, usingDetail) {
+            if (!detailEnabled || (usingDetail ? zoom <= detailMinZoom - 0.5 : zoom < detailMinZoom)) return null;
+            if (!detailedCountryFeatures) loadCountryDetail();
+            return detailedCountryFeatures;
+        }
+
+        function loadCountryDetail() {
             if (detailRequest || Date.now() < detailRetryAfter) return;
             canvas.dataset.detailState = 'loading';
             detailRequest = (async () => {
@@ -1095,7 +1099,8 @@
                     detailedCountryFeatures = features;
                     canvas.dataset.detailState = 'ready';
                     // The user may already have zoomed out while the request ran.
-                    updateMapResolution();
+                    scheduleMapResolution();
+                    globe?.redraw();
                 } catch (error) {
                     canvas.dataset.detailState = 'error';
                     detailRetryAfter = Date.now() + 30000;
@@ -1802,7 +1807,7 @@
                         > (bounds.getEast() - bounds.getWest()) * 6;
                     if (Math.abs(next - wheelSegmentZoom) >= 1 || exposedEdge || outsideBuffer || oversizedBuffer) {
                         if (outsideBuffer || oversizedBuffer) {
-                            const detailed = currentResolution === '10m' && next >= detailMinZoom && detailedCountryFeatures;
+                            const detailed = currentResolution === '10m' && countryDetailForZoom(next, true);
                             // Reset an empty renderer before adding the new viewport.
                             // Otherwise every newly added polygon is projected twice.
                             countries.clearLayers();
@@ -1983,7 +1988,7 @@
                     try {
                         globe = window.TravelGlobe({
                             atlas, countryKey, features: features.features, visited, clusterTiers, sideAlbum, syncAlbum, globeCenter,
-                            baseCountryLabels, cityFontSize, countryOpacity, selectedCountryOpacity, countryMaxFontSize,
+                            baseCountryLabels, countryDetailForZoom, cityFontSize, countryOpacity, selectedCountryOpacity, countryMaxFontSize,
                             provinceMinZoom, provinceStyle, loadProvinceBorders: provinceBordersEnabled ? loadProvinceBorders : null,
                             entries: () => entries, current: () => selected, close: closeStory,
                             open: entry => selectPlace(entry, nearestMarkerCopy(entry, map.getCenter().lng))
