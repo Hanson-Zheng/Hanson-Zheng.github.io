@@ -47,8 +47,8 @@
       "file": "assets/fonts/source-han-sans/source-han-sans-cn-vf-ui.woff2",
       "kind": "interface glyph subset",
       "source": "local/font-originals/source-han-sans/source-han-sans-cn-vf.woff2",
-      "bytes": 394004,
-      "sha256": "3a08411191d620063fb3815a13f5950133da320903b90d5b9635b147751fcdcc"
+      "bytes": 401456,
+      "sha256": "68afb4184da59d54841f8c3a56c353b2d289966bf74a83b7219da2ec86da9175"
     },
     {
       "file": "assets/fonts/lxgw-wenkai/lxgwwenkai-regular.woff2",
@@ -61,8 +61,8 @@
       "file": "assets/fonts/lxgw-wenkai/lxgwwenkai-regular-ui.woff2",
       "kind": "interface glyph subset",
       "source": "local/font-originals/lxgw-wenkai/LXGWWenKai-Regular.ttf",
-      "bytes": 319124,
-      "sha256": "30ff2e2e88aa4d2b2f1f8b3fefda793801bca68d9b5d297de134437b7891d18c"
+      "bytes": 325260,
+      "sha256": "4583a3263bf63778cbeb4c84ceb470823f07b61a02fde3bcb7c7f15a2710060a"
     },
     {
       "file": "assets/fonts/lxgw-wenkai/lxgwwenkai-medium.woff2",
@@ -75,8 +75,8 @@
       "file": "assets/fonts/lxgw-wenkai/lxgwwenkai-medium-ui.woff2",
       "kind": "interface glyph subset",
       "source": "local/font-originals/lxgw-wenkai/LXGWWenKai-Medium.ttf",
-      "bytes": 320724,
-      "sha256": "24568c7db1d45653dd4a553cbbd87e6dacacefca9fff34dc919cce1e3a3c8c8d"
+      "bytes": 327288,
+      "sha256": "b66f550a47af16db2c62f784a87b41af181d34b9df3f02d76655e1173f34f4cb"
     }
   ]
 }

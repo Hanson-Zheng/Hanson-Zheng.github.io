@@ -863,6 +863,23 @@ const cardImageAssets = {
       }
     ]
   },
+  "images/life/banyuwangi/ijen-crater-lake.jpg": {
+    "src": "assets/images/cards/ijen-crater-lake-a653ef5e77-960w.webp",
+    "sources": [
+      {
+        "src": "assets/images/cards/ijen-crater-lake-a653ef5e77-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "assets/images/cards/ijen-crater-lake-a653ef5e77-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "assets/images/cards/ijen-crater-lake-a653ef5e77-1440w.webp",
+        "width": 1440
+      }
+    ]
+  },
   "images/life/barcelona/turo-de-la-rovira.jpg": {
     "src": "assets/images/cards/turo-de-la-rovira-03bf36f7b0-960w.webp",
     "sources": [
@@ -893,6 +910,23 @@ const cardImageAssets = {
       },
       {
         "src": "assets/images/cards/beijing-night-fe2c94ac0b-1440w.webp",
+        "width": 1440
+      }
+    ]
+  },
+  "images/life/bintan/busung-blue-lake.jpg": {
+    "src": "assets/images/cards/busung-blue-lake-2490208a3a-960w.webp",
+    "sources": [
+      {
+        "src": "assets/images/cards/busung-blue-lake-2490208a3a-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "assets/images/cards/busung-blue-lake-2490208a3a-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "assets/images/cards/busung-blue-lake-2490208a3a-1440w.webp",
         "width": 1440
       }
     ]
@@ -1475,6 +1509,23 @@ const cardImageAssets = {
       }
     ]
   },
+  "images/life/lumajang/tumpak-sewu-waterfall.jpg": {
+    "src": "assets/images/cards/tumpak-sewu-waterfall-215ec60040-960w.webp",
+    "sources": [
+      {
+        "src": "assets/images/cards/tumpak-sewu-waterfall-215ec60040-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "assets/images/cards/tumpak-sewu-waterfall-215ec60040-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "assets/images/cards/tumpak-sewu-waterfall-215ec60040-1440w.webp",
+        "width": 1440
+      }
+    ]
+  },
   "images/life/macau/airport-special-livery.jpg": {
     "src": "assets/images/cards/airport-special-livery-eae75e3887-960w.webp",
     "sources": [
@@ -1624,6 +1675,23 @@ const cardImageAssets = {
       },
       {
         "src": "assets/images/cards/louvre-5235a90d30-1440w.webp",
+        "width": 1440
+      }
+    ]
+  },
+  "images/life/pasuruan/semeru-above-the-clouds.jpg": {
+    "src": "assets/images/cards/semeru-above-the-clouds-5ac2791e5f-960w.webp",
+    "sources": [
+      {
+        "src": "assets/images/cards/semeru-above-the-clouds-5ac2791e5f-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "assets/images/cards/semeru-above-the-clouds-5ac2791e5f-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "assets/images/cards/semeru-above-the-clouds-5ac2791e5f-1440w.webp",
         "width": 1440
       }
     ]
@@ -1812,6 +1880,23 @@ const cardImageAssets = {
       {
         "src": "assets/images/cards/ntu-eee-a629b45fea-1440w.webp",
         "width": 1440
+      }
+    ]
+  },
+  "images/life/surabaya/juanda-terminal.jpg": {
+    "src": "assets/images/cards/juanda-terminal-fabc49862e-960w.webp",
+    "sources": [
+      {
+        "src": "assets/images/cards/juanda-terminal-fabc49862e-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "assets/images/cards/juanda-terminal-fabc49862e-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "assets/images/cards/juanda-terminal-fabc49862e-1291w.webp",
+        "width": 1291
       }
     ]
   },

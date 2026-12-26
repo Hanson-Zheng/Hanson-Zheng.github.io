@@ -1742,5 +1742,125 @@ const travelData = [
                 "captionZh": "越南广宁省，下龙湾。"
             }
         ]
+    },
+    {
+        "id": "bintan",
+        "place": "Bintan",
+        "placeZh": "民丹岛",
+        "country": "Indonesia",
+        "countryZh": "印度尼西亚",
+        "coordinates": [
+            1.0136,
+            104.3222
+        ],
+        "title": "A lake among the dunes",
+        "titleZh": "沙丘里的蓝湖",
+        "description": "I expected the bluest water on Bintan to be out at sea. Then I looked down from the dunes at Busung.",
+        "descriptionZh": "来民丹岛看海，没想到最蓝的一汪水，藏在沙丘里。",
+        "photos": [
+            {
+                "src": "images/life/bintan/busung-blue-lake.jpg",
+                "alt": "A small raft on a turquoise lake below the sandy slopes of Busung",
+                "altZh": "浅褐色沙丘下，蓝绿色的湖面上漂着一只小筏子",
+                "caption": "Blue Lake, Busung.",
+                "captionZh": "民丹岛，蓝湖。"
+            }
+        ]
+    },
+    {
+        "id": "pasuruan",
+        "place": "Pasuruan",
+        "placeZh": "岩望",
+        "country": "Indonesia",
+        "countryZh": "印度尼西亚",
+        "coordinates": [
+            -7.9089,
+            112.948
+        ],
+        "title": "Semeru above the clouds",
+        "titleZh": "云海上的塞梅鲁",
+        "description": "The clouds hid almost everything that morning. Above them, a small plume rose straight from the summit.",
+        "descriptionZh": "清早，云把群山遮得严严实实，只露出一个山尖，还冒着一小股烟。",
+        "photos": [
+            {
+                "src": "images/life/pasuruan/semeru-above-the-clouds.jpg",
+                "alt": "A pale plume rising from the summit of Mount Semeru above a bank of clouds",
+                "altZh": "塞梅鲁火山的锥形山顶露出云海，火山口升起一缕白烟",
+                "caption": "Mount Semeru from Penanjakan, East Java.",
+                "captionZh": "在布罗莫观景台远望塞梅鲁火山。"
+            }
+        ]
+    },
+    {
+        "id": "lumajang",
+        "place": "Lumajang",
+        "placeZh": "卢马姜",
+        "country": "Indonesia",
+        "countryZh": "印度尼西亚",
+        "coordinates": [
+            -8.2316,
+            112.9178
+        ],
+        "title": "Tumpak Sewu",
+        "titleZh": "千层瀑布",
+        "description": "From up here, the falls look like a curtain drawn halfway around the gorge.",
+        "descriptionZh": "站在崖顶往下看，瀑布顺着山势，挂了大半圈。",
+        "photos": [
+            {
+                "src": "images/life/lumajang/tumpak-sewu-waterfall.jpg",
+                "alt": "Streams of water falling over a curved cliff fringed with dense green forest",
+                "altZh": "密林环绕的弧形山崖上，一道道瀑布垂入峡谷",
+                "caption": "Tumpak Sewu Waterfall, East Java.",
+                "captionZh": "东爪哇，千层瀑布。"
+            }
+        ]
+    },
+    {
+        "id": "surabaya",
+        "place": "Surabaya",
+        "placeZh": "泗水",
+        "country": "Indonesia",
+        "countryZh": "印度尼西亚",
+        "coordinates": [
+            -7.3835,
+            112.7754
+        ],
+        "title": "Outside the terminal",
+        "titleZh": "航站楼外",
+        "description": "From the drop-off lane, only a wall of glass separates you from the check-in and waiting areas inside.",
+        "descriptionZh": "从送客区看过去，玻璃墙的另一边就是值机和候机区。",
+        "photos": [
+            {
+                "src": "images/life/surabaya/juanda-terminal.jpg",
+                "alt": "View of the terminal from the drop-off lane at Juanda International Airport, with a departures sign above the crossing",
+                "altZh": "从朱安达国际机场送客区望向航站楼，斑马线上方是出发指示牌",
+                "caption": "Juanda International Airport, Surabaya.",
+                "captionZh": "泗水，朱安达国际机场。"
+            }
+        ]
+    },
+    {
+        "id": "banyuwangi",
+        "place": "Banyuwangi",
+        "placeZh": "外南梦",
+        "country": "Indonesia",
+        "countryZh": "印度尼西亚",
+        "coordinates": [
+            -8.0623,
+            114.2463
+        ],
+        "title": "Morning at Kawah Ijen",
+        "titleZh": "伊真火山的清晨",
+        "description": "From the crater rim, the first thing I noticed was the white plume. Then I saw the turquoise water just beyond it.",
+        "descriptionZh": "站在火山口，先看见一股白烟。再往下看，才发现烟后面是一湖蓝绿色的水。",
+        "photos": [
+            {
+                "src": "images/life/banyuwangi/ijen-crater-lake.jpg",
+                "alt": "A white plume rises beside the blue-green crater lake, surrounded by steep volcanic rock",
+                "altZh": "陡峭的岩壁环绕着蓝绿色的火山口湖，湖岸升起一股白烟",
+                "caption": "Kawah Ijen, East Java.",
+                "captionZh": "东爪哇，伊真火山口。"
+            }
+        ]
     }
 ];
