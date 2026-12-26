@@ -56,7 +56,7 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
 
     // Clip each ring on the horizon. Follow the limb between exit and entry
     // so a country near the rim never stretches across the visible hemisphere.
-    function trace(path, line, closed) {
+    function trace(path, line, closed, spacing = 0) {
         let start = -1;
         for (let i = 0; i < line.length; i++) {
             const [x,y,z] = line[i];
@@ -64,6 +64,7 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
         }
         if (start < 0) return;
         let [px,py,pz] = project(line[start]);
+        let lastX = px, lastY = py;
         let exit;
         path.moveTo(px, py);
         const stop = closed ? line.length : line.length - start - 1;
@@ -82,7 +83,14 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
                     path.arc(cx, cy, r, exit, angle, Math.sin(angle - exit) < 0);
                 } else path.moveTo(x, y);
             }
-            if (z > 0) path.lineTo(x,y);
+            // Keep the exact horizon intersections. During motion, skip vertices
+            // that would land within the same pixel as the previous one.
+            if (z > 0 && (!spacing || pz <= 0 || j === stop ||
+                (x-lastX)**2 + (y-lastY)**2 >= spacing*spacing)) {
+                path.lineTo(x,y);
+                lastX = x;
+                lastY = y;
+            }
             px = x; py = y; pz = z;
         }
         if (closed) path.closePath();
@@ -108,8 +116,9 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
         if (countries === next) return;
         countries = next;
         view.dataset.resolution = data ? '10m' : '50m';
-        // The two datasets have different feature orders and island counts.
-        countryAnchors.length = 0;
+        // Preserve settled label positions across a mid-flight resolution change.
+        const ids = new Map(countries.map((country, i) => [country.label?.name, i+1]));
+        for (const anchor of countryAnchors) anchor.id = ids.get(anchor.name);
     }
 
     // A spherical cap through the farthest viewport corner encloses every
@@ -170,6 +179,12 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
     // Pull night land colors from the same palette as the flat atlas.
     let night, nightMode;
     function paint() {
+        const moving = motion || rotation || wheelEnd || touches.size > 1;
+        // Limit the backing buffer only during movement on high-DPI screens.
+        // Resize just before drawing so a cleared canvas never waits for a frame.
+        dpr = Math.min(window.devicePixelRatio || 1, moving ? 1.35 : 2);
+        if (canvas.width !== Math.round(w*dpr)) canvas.width = Math.round(w*dpr);
+        if (canvas.height !== Math.round(h*dpr)) canvas.height = Math.round(h*dpr);
         dark = document.documentElement.dataset.theme === 'dark';
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0,0,w,h);
@@ -229,7 +244,7 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
             country.rings ??= (geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates)
                 .flat().map(ring => ring.map(([lon, lat]) => vector(lat, lon)));
             const path = new Path2D();
-            for (const ring of country.rings) trace(path,ring,true);
+            for (const ring of country.rings) trace(path,ring,true,moving ? 1 : 0);
             if (country.mainland) china = path;
             const seen = visited.has(country.key);
             const chosen = country.key === key;
@@ -239,9 +254,12 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
             if (seen) targets.push({path,key:country.key});
             layers[index] = {path,fill,chosen,seen};
         });
-        ctx.strokeStyle = dark ? '#091c354d' : '#63808d35';
-        ctx.lineWidth = 2.6;
-        layers.forEach(({path}) => ctx.stroke(path));
+        // Only the settled frame needs a second, wide coastal outline.
+        if (!moving) {
+            ctx.strokeStyle = dark ? '#091c354d' : '#63808d35';
+            ctx.lineWidth = 2.6;
+            layers.forEach(({path}) => ctx.stroke(path));
+        }
         layers.forEach(({path,fill,seen}) => {
             ctx.fillStyle = fill;
             ctx.fill(path,'evenodd');
@@ -543,19 +561,33 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
             const coordinates = inverse(x,y);
             if (size<13 || !coordinates) continue;
             const font=Math.min(countryMaxFontSize,w<560?36:52,Math.floor(13+(size-13)*.66));
-            countryAnchors.push({id,point:vector(...coordinates),font,width:ratio*font,radius:r});
+            countryAnchors.push({id,name:countries[id-1].label.name,point:vector(...coordinates),font,width:ratio*font,radius:r});
         }
     }
 
+    function ease(t) {
+        t = clamp(t,0,1);
+        return t*t*(3-2*t);
+    }
     function render(now) {
         frame = null;
         if (!active || !w || !h) return;
         if (motion) {
-            const t = clamp((now-motion.start)/motion.ms,0,1);
-            const k = t*t*(3-2*t);
-            for (const key of Object.keys(camera)) camera[key] = motion.a[key]+(motion.b[key]-motion.a[key])*k;
-            if (t === 1) motion = null;
-            else request();
+            const {a,b,start,ms,route} = motion;
+            const elapsed = now-start;
+            const turn = route ? ease((elapsed-route.out*.65)/route.turn) : ease(elapsed/ms);
+            camera.lat = a.lat + (b.lat-a.lat)*turn;
+            camera.lon = a.lon + (b.lon-a.lon)*turn;
+            if (route) {
+                // Interpolate scale in zoom levels, overlapping each end of the turn.
+                const pull = route.out ? ease(elapsed/route.out) : 1;
+                const push = route.in ? ease((elapsed-ms+route.in)/route.in) : 1;
+                camera.zoom = route.via * (a.zoom/route.via)**(1-pull) * (b.zoom/route.via)**push;
+            } else camera.zoom = a.zoom + (b.zoom-a.zoom)*turn;
+            if (elapsed >= ms) {
+                Object.assign(camera,b);
+                motion = null;
+            } else request();
         }
         basis();
         updateResolution();
@@ -571,21 +603,21 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
     function request() {
         if (active && !frame) frame = requestAnimationFrame(render);
     }
-    function fly(lat,lon,zoom) {
+    function fly(lat,lon,zoom,route = null) {
         const b = {lat, lon:camera.lon+wrap(lon-camera.lon), zoom};
         if (reduced.matches) {
             motion = null;
             Object.assign(camera,b);
-        } else motion = {a:{...camera},b,start:performance.now(),ms:470};
+        } else {
+            const ms = route ? route.turn + .65*(route.out+route.in) : 470;
+            motion = {a:{...camera},b,start:performance.now(),ms,route};
+        }
         request();
     }
     function resize() {
         if (!active) return;
         w = view.clientWidth;
         h = view.clientHeight;
-        dpr = Math.min(window.devicePixelRatio || 1,2);
-        if (canvas.width !== Math.round(w*dpr)) canvas.width = Math.round(w*dpr);
-        if (canvas.height !== Math.round(h*dpr)) canvas.height = Math.round(h*dpr);
         basis();
         // Use the projection origin, including the offset on smaller globes.
         reticle.style.left = cx + 'px';
@@ -597,12 +629,27 @@ window.TravelGlobe = function ({ atlas, features, countryKey, visited, entries, 
         sites = entries().map(entry => ({entry,v:vector(...entry.coordinates)}));
         request();
     }
-    function select(entry) {
+    function select(entry, shuffleZoom) {
         if (entry && !initializing) {
             const [x,y,z] = project(vector(...entry.coordinates));
+            if (Number.isFinite(shuffleZoom)) {
+                const zoom = clamp(256*2**shuffleZoom/(tau*base), .8, maxZoom);
+                const angle = Math.acos(clamp(z,-1,1));
+                // Nearby stops need little or no pullback. Long trips turn at world scale.
+                const via = Math.min(camera.zoom,zoom,Math.max(1,.85/Math.max(.001,angle)));
+                const duration = scale => Math.min(620, 140*Math.log2(scale/via));
+                fly(...entry.coordinates,zoom,{
+                    via, out: duration(camera.zoom), in: duration(zoom),
+                    turn: 320 + 230*Math.min(1,angle)
+                });
+                return;
+            }
             const far = z < 0 || x<0 || x>w || y<0 || y>h;
             fly(...entry.coordinates, far ? Math.min(1, camera.zoom) : camera.zoom);
-        } else request();
+        } else {
+            if (!entry) motion = null;
+            request();
+        }
     }
     function reset() {
         if (!sideAlbum()) close();

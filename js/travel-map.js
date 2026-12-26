@@ -1375,8 +1375,14 @@
                 if (story.classList.contains('is-docked')) dismiss.scrollIntoView({ block: 'nearest', behavior: 'instant' });
             }
             SiteI18n.text(announcement, 'life.placeAnnouncement', { place: SiteI18n.value(entry, 'place'), country: SiteI18n.value(entry, 'country'), count: photos.length });
+            // Both views use a closer scale when another stop is within 85 km.
+            let shuffleZoom;
+            if (fromShuffle) {
+                const nearby = entries.some(other => other !== entry && map.distance(other.coordinates, entry.coordinates) < 85000);
+                shuffleZoom = Math.min(nearby ? 7 : 5.5, map.getMaxZoom());
+            }
             if (globe?.active) {
-                globe.select(entry);
+                globe.select(entry, shuffleZoom);
                 return;
             }
             if (map) {
@@ -1388,8 +1394,7 @@
                 // Shuffled places may be on the other side of the world. Leave room for the photo.
                 if (fromShuffle) {
                     focusAfterLayout = null;
-                    const nearby = entries.some(other => other !== entry && map.distance(other.coordinates, coordinates) < 85000);
-                    const zoom = Math.min(nearby ? 7 : 5.5, map.getMaxZoom());
+                    const zoom = shuffleZoom;
                     const shift = story.classList.contains('is-docked') ? 0
                         : map.getSize().x * (story.classList.contains('is-on-left') ? -.21 : .21);
                     const center = map.unproject(map.project(coordinates, zoom).add([shift, 0]), zoom);
